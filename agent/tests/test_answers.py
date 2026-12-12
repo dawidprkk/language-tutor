@@ -22,6 +22,16 @@ def test_removes_spanish_marks() -> None:
     assert normalize_answer("¿Qué?") == "qué"
 
 
+def test_dashes_become_spaces() -> None:
+    assert normalize_answer("fin-de-semana") == "fin de semana"
+    assert normalize_answer("hola—adiós") == "hola adiós"
+    assert answers_match("fin-de-semana", "fin de semana")
+
+
+def test_apostrophes_are_removed() -> None:
+    assert normalize_answer("don't") == "dont"
+
+
 def test_keeps_accents() -> None:
     assert normalize_answer("está") == "está"
 

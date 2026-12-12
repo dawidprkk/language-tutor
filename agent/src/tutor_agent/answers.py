@@ -7,7 +7,16 @@ def normalize_answer(text: str) -> str:
     """Lowercase, drop punctuation and collapse spaces. Accents are kept."""
     # NFC makes "é" the same whether it was typed as one character or two.
     text = unicodedata.normalize("NFC", text).casefold()
-    text = "".join(ch for ch in text if not unicodedata.category(ch).startswith("P"))
+    # Dashes (category Pd) become spaces so "fin-de-semana" keeps its word breaks.
+    # All other punctuation is dropped, so "don't" becomes "dont".
+    chars = []
+    for ch in text:
+        category = unicodedata.category(ch)
+        if category == "Pd":
+            chars.append(" ")
+        elif not category.startswith("P"):
+            chars.append(ch)
+    text = "".join(chars)
     return " ".join(text.split())
 
 
