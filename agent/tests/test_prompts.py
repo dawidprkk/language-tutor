@@ -1,0 +1,19 @@
+import pytest
+
+from tutor_agent.prompts import Level, build_system_prompt
+
+
+def test_prompt_mentions_language_and_level():
+    prompt = build_system_prompt("Spanish", Level.A2)
+    assert "Spanish" in prompt
+    assert "A2" in prompt
+
+
+@pytest.mark.parametrize("level", list(Level))
+def test_every_level_has_a_style(level):
+    assert build_system_prompt("German", level)
+
+
+def test_empty_language_is_rejected():
+    with pytest.raises(ValueError):
+        build_system_prompt("  ", Level.B1)
