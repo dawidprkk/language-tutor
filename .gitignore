@@ -17,5 +17,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# editors
+.idea/
+.vscode/
+
 # os
 .DS_Store
