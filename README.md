@@ -48,4 +48,6 @@ cd agent && uv sync && uv run pytest
 
 ## License
 
-MIT
+[GNU AGPL-3.0-or-later](LICENSE). You may use, study and change this code. If you run a changed version as a service for others, you must publish your changes under the same license.
+
+Code published before 2026-12-13 was released under the MIT license and stays available under it.
