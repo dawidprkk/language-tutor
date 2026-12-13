@@ -1,0 +1,25 @@
+# Python workspace: agent/, core/ and api/ share one lockfile and one .venv.
+# Run every Python command from the repo root.
+
+[tool.uv.workspace]
+members = ["agent", "core", "api"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "httpx2>=2.18.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["agent/tests", "core/tests", "api/tests"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tutor_agent", "tutor_core", "tutor_api"]
