@@ -49,6 +49,8 @@ uv run uvicorn tutor_api.main:app --reload           # API on http://localhost:8
 
 ## License
 
-[GNU AGPL-3.0-or-later](LICENSE). You may use, study and change this code. If you run a changed version as a service for others, you must publish your changes under the same license.
+Copyright (C) 2026 dawidprkk
 
-Code published before 2026-12-13 was released under the MIT license and stays available under it.
+[GNU AGPL-3.0-or-later](LICENSE). You may use, study, change and share this code. If you change it and let others use your version over a network (for example, as a website or app), you must offer those users the source code of your version, under the same license.
+
+All commits before the commit that added the AGPL `LICENSE` file were released under the MIT license and stay available under it.
