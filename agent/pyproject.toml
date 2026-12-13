@@ -3,6 +3,7 @@ name = "tutor-agent"
 version = "0.1.0"
 description = "Voice agent for the language tutor"
 requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
 dependencies = ["tutor-core"]
 
 [build-system]

@@ -3,6 +3,7 @@ name = "tutor-api"
 version = "0.1.0"
 description = "HTTP API for the web and mobile apps"
 requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
 dependencies = ["fastapi>=0.120", "uvicorn>=0.38", "tutor-core"]
 
 [build-system]

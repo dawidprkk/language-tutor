@@ -3,6 +3,7 @@ name = "tutor-core"
 version = "0.1.0"
 description = "Shared tutor logic: lessons, lemmas, scheduling. Used by api/ and agent/."
 requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
 dependencies = []
 
 [build-system]
