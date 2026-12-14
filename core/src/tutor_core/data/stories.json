@@ -6,10 +6,12 @@
     "level": "A0",
     "body": "Anna wakes up at seven. She drinks tea and eats bread. Then she walks to the park with her dog. The sun is warm. Anna sees a friend and says hello. They sit together and talk. It is a good morning.",
     "translations": {
-      "wake up": "wake up", "seven": "seven", "drink": "drink", "tea": "tea", "eat": "eat",
+      "wake": "wake", "up": "up", "seven": "seven", "drink": "drink", "tea": "tea", "eat": "eat",
       "bread": "bread", "walk": "walk", "park": "park", "dog": "dog", "sun": "sun",
       "warm": "warm", "see": "see", "friend": "friend", "say": "say", "hello": "hello",
-      "sit": "sit", "together": "together", "talk": "talk", "good": "good", "morning": "morning"
+      "sit": "sit", "together": "together", "talk": "talk", "good": "good", "morning": "morning", "Anna": "Anna", "it": "it", "she": "she", "the": "the",
+      "then": "then", "they": "they", "a": "a", "and": "and", "at": "at", "her": "her",
+      "be": "be", "to": "to", "with": "with"
     }
   },
   {
@@ -19,11 +21,12 @@
     "level": "A0",
     "body": "Jonas wacht um sieben Uhr auf. Er trinkt Kaffee und isst ein Brötchen. Dann geht er mit seinem Hund in den Park. Die Sonne ist warm. Jonas sieht eine Freundin und sagt Hallo. Sie sitzen zusammen und sprechen. Es ist ein guter Morgen.",
     "translations": {
-      "aufwachen": "wake up", "sieben": "seven", "Uhr": "o'clock", "trinken": "drink",
-      "Kaffee": "coffee", "essen": "eat", "Brötchen": "bread roll", "gehen": "go",
+      "wachen": "wake", "auf": "up", "sieben": "seven", "Uhr": "o'clock", "trinken": "drink",
+      "Kaffee": "coffee", "isst": "eat", "Brötchen": "bread roll", "gehen": "go",
       "Hund": "dog", "Park": "park", "Sonne": "sun", "warm": "warm", "sehen": "see",
       "Freundin": "friend (female)", "sagen": "say", "Hallo": "hello", "sitzen": "sit",
-      "zusammen": "together", "sprechen": "talk", "gut": "good", "Morgen": "morning"
+      "zusammen": "together", "sprechen": "talk", "gut": "good", "Morgen": "morning", "dann": "then", "der": "the", "er": "he", "es": "it", "Jona": "Jonas",
+      "sie": "she", "ein": "a", "in": "in", "sein": "be", "mit": "with", "um": "at", "und": "and"
     }
   },
   {
@@ -33,11 +36,13 @@
     "level": "A0",
     "body": "Marta se despierta a las siete. Bebe té y come pan. Luego camina al parque con su perro. El sol está caliente. Marta ve a una amiga y dice hola. Se sientan juntas y hablan. Es una buena mañana.",
     "translations": {
-      "despertarse": "wake up", "siete": "seven", "beber": "drink", "té": "tea",
-      "comer": "eat", "pan": "bread", "luego": "then", "caminar": "walk", "parque": "park",
+      "despertar": "wake up", "siete": "seven", "Bebe": "drink", "té": "tea",
+      "come": "eat", "pan": "bread", "luego": "then", "caminar": "walk", "parque": "park",
       "perro": "dog", "sol": "sun", "caliente": "hot", "ver": "see", "amiga": "friend (female)",
-      "decir": "say", "hola": "hello", "sentarse": "sit down", "junto": "together",
-      "hablar": "talk", "bueno": "good", "mañana": "morning"
+      "decir": "say", "holo": "hello", "sentar": "sit down", "junta": "together",
+      "hablar": "talk", "buen": "good", "mañana": "morning", "Marta": "Marta", "el": "the", "ser": "be",
+      "él": "he", "a": "to", "al": "to the", "con": "with", "estar": "be", "su": "his",
+      "uno": "a", "y": "and"
     }
   },
   {
@@ -50,8 +55,9 @@
       "acordar": "wake up", "sete": "seven", "hora": "hour", "beber": "drink", "café": "coffee",
       "comer": "eat", "pão": "bread", "depois": "then", "caminhar": "walk", "parque": "park",
       "cachorro": "dog", "sol": "sun", "quente": "hot", "ver": "see", "amiga": "friend (female)",
-      "dizer": "say", "oi": "hi", "sentar": "sit", "junto": "together", "conversar": "talk",
-      "bom": "good", "manhã": "morning"
+      "dizer": "say", "oi": "hi", "sentar": "sit", "junta": "together", "conversar": "talk",
+      "bom": "good", "manhã": "morning", "Carla": "Carla", "ela": "she", "elas": "they", "o": "the",
+      "até": "to", "com": "with", "e": "and", "estar": "be", "ser": "be", "um": "a", "a o": "at the"
     }
   },
   {
@@ -61,11 +67,12 @@
     "level": "A0",
     "body": "Ola budzi się o siódmej. Pije herbatę i je chleb. Potem idzie do parku z psem. Słońce jest ciepłe. Ola widzi koleżankę i mówi cześć. Siedzą razem i rozmawiają. To dobry poranek.",
     "translations": {
-      "budzić się": "wake up", "siódma": "seven o'clock", "pić": "drink", "herbata": "tea",
+      "budzić": "wake", "się": "oneself", "siódmy": "seventh", "Pije": "drink", "herbata": "tea",
       "jeść": "eat", "chleb": "bread", "potem": "then", "iść": "go", "park": "park",
       "pies": "dog", "słońce": "sun", "ciepły": "warm", "widzieć": "see",
-      "koleżanka": "friend (female)", "mówić": "say", "cześć": "hello", "siedzieć": "sit",
-      "razem": "together", "rozmawiać": "talk", "dobry": "good", "poranek": "morning"
+      "koleżanka": "friend (female)", "mówić": "say", "cześć": "hello", "Siedzą": "sit",
+      "razem": "together", "rozmawiać": "talk", "dobry": "good", "poranek": "morning", "Ola": "Ola", "to": "this", "do": "to", "i": "and", "być": "be",
+      "o": "at", "z": "with"
     }
   }
 ]

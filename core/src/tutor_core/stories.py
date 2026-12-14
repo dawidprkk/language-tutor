@@ -21,6 +21,14 @@ class Story:
     body: str
     translations: dict[str, str]  # lemma -> English
 
+    def translate(self, lemma: str) -> str | None:
+        """English translation for a lemma (case-insensitive), or None if unknown."""
+        wanted = lemma.casefold()
+        for key, english in self.translations.items():
+            if key.casefold() == wanted:
+                return english
+        return None
+
 
 @cache
 def _load() -> dict[str, Story]:
