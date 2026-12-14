@@ -34,7 +34,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-8">
-      <h1 className="text-3xl font-bold tracking-tight">Log in</h1>
+      <h1 className="font-serif text-3xl font-semibold tracking-tight">Log in</h1>
       {sent ? (
         <p role="status">Check your email for a magic link to log in.</p>
       ) : (
@@ -48,17 +48,17 @@ export default function LoginPage() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
+            className="field"
           />
           <button
             type="submit"
             disabled={busy}
-            className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
+            className="btn-primary"
           >
             {busy ? "Sending…" : "Send magic link"}
           </button>
           {error && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}

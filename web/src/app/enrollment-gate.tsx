@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { ApiEnrollment, ApiLanguage } from "@tutor/shared";
 import { getAuthedApi } from "../lib/api-client";
 import { findLanguage, languageName } from "../lib/languages";
-import { levelLabel } from "../lib/levels";
+import { levelPill } from "../lib/levels";
 import { needsOnboarding } from "../lib/onboarding";
 import { getSupabase } from "../lib/supabase";
 
@@ -62,7 +62,7 @@ export function EnrollmentGate({ children }: { children?: ReactNode }) {
 
   if (failed) {
     return (
-      <p role="alert" className="text-sm text-red-600">
+      <p role="alert" className="text-sm text-danger">
         Could not load your profile.
       </p>
     );
@@ -71,11 +71,11 @@ export function EnrollmentGate({ children }: { children?: ReactNode }) {
   if (status === "anonymous") return <>{children}</>;
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+      <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
         Your languages
       </h2>
       {native && (
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted">
           Native language: {languageName(languages, native)}
         </p>
       )}
@@ -83,13 +83,22 @@ export function EnrollmentGate({ children }: { children?: ReactNode }) {
         {enrollments.map((e) => {
           const lang = findLanguage(languages, e.target_language);
           return (
-            <li key={e.target_language} className="rounded-xl border border-neutral-200 p-4">
-              <span className="font-medium">{languageName(languages, e.target_language)}</span>
-              {lang && <span className="ml-2 text-sm text-neutral-500">{lang.native_name}</span>}
-              <span className="ml-2 text-sm text-neutral-500">{levelLabel(e.level)}</span>
+            <li
+              key={e.target_language}
+              className="flex items-center justify-between gap-4 rounded-card border border-border p-5"
+            >
+              <div>
+                <div className="font-serif text-2xl">
+                  {lang ? lang.native_name : languageName(languages, e.target_language)}
+                </div>
+                <div className="mt-1 flex items-center gap-2 text-sm text-muted">
+                  <span>{languageName(languages, e.target_language)}</span>
+                  <span className="pill">{levelPill(e.level)}</span>
+                </div>
+              </div>
               <Link
                 href={`/lesson/${encodeURIComponent(e.target_language)}`}
-                className="ml-4 text-sm font-medium underline"
+                className="btn-primary text-sm"
               >
                 Start lesson
               </Link>
@@ -97,7 +106,7 @@ export function EnrollmentGate({ children }: { children?: ReactNode }) {
           );
         })}
       </ul>
-      <Link href="/onboarding?add=1" className="text-sm font-medium underline">
+      <Link href="/onboarding?add=1" className="btn-secondary self-start text-sm">
         Add another language
       </Link>
     </section>
