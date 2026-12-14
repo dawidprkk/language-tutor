@@ -1,9 +1,18 @@
 """Lesson routes."""
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+from uuid import UUID
+
+import psycopg
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from tutor_api.auth import User, current_user
+from tutor_api.db import get_db
+from tutor_core.gemini import GeminiError, provider_from_env
 from tutor_core.lessons import sample_lesson
+from tutor_core.llm import LLMProvider
+from tutor_core.submit import submit_sample_guess
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 
@@ -39,4 +48,52 @@ def get_sample_lesson(language: str) -> LessonOut:
             TokenOut(text=t.text, lemma=t.lemma, is_word=t.is_word, whitespace=t.whitespace)
             for t in lesson.tokens
         ],
+    )
+
+
+def get_llm_provider() -> LLMProvider:
+    """The LLM provider built from the environment. Tests override this."""
+    try:
+        return provider_from_env()
+    except GeminiError:
+        raise HTTPException(status_code=503, detail="No LLM is configured") from None
+
+
+class GuessIn(BaseModel):
+    language: str
+    token_index: int
+    guess: str
+
+
+class GuessOut(BaseModel):
+    word: str
+    lemma: str
+    translation: str
+    context: str
+    verdict: str
+    explanation: str
+
+
+@router.post("/sample/guesses")
+def post_sample_guess(
+    body: GuessIn,
+    user: Annotated[User, Depends(current_user)],
+    conn: Annotated[psycopg.Connection, Depends(get_db)],
+    provider: Annotated[LLMProvider, Depends(get_llm_provider)],
+) -> GuessOut:
+    """Judge and save a guess for a word of the sample lesson."""
+    try:
+        result = submit_sample_guess(
+            conn, UUID(user.id), body.language, body.token_index, body.guess, provider
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    conn.commit()
+    return GuessOut(
+        word=result.word,
+        lemma=result.lemma,
+        translation=result.translation,
+        context=result.context,
+        verdict=result.verdict.value,
+        explanation=result.explanation,
     )
