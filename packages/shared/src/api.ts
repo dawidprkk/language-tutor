@@ -2,10 +2,16 @@ import type { components } from "./api-types";
 
 // Friendly aliases for generated API schemas.
 export type ApiLanguage = components["schemas"]["LanguageOut"];
+export type ApiProfile = components["schemas"]["ProfileOut"];
+export type ApiProfileUpdate = components["schemas"]["ProfileIn"];
+export type ApiEnrollment = components["schemas"]["EnrollmentOut"];
+export type ApiEnrollmentUpdate = components["schemas"]["EnrollmentIn"];
 
 export interface ApiClientOptions {
   baseUrl: string;
   fetch?: typeof fetch;
+  /** Returns a Supabase access token, or null when signed out. */
+  getAccessToken?: () => Promise<string | null | undefined> | string | null | undefined;
 }
 
 export class ApiError extends Error {
@@ -18,19 +24,34 @@ export class ApiError extends Error {
   }
 }
 
-export function createApiClient({ baseUrl, fetch: fetchImpl }: ApiClientOptions) {
+export function createApiClient({ baseUrl, fetch: fetchImpl, getAccessToken }: ApiClientOptions) {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function get<T>(path: string): Promise<T> {
+  async function request<T>(method: "GET" | "PUT", path: string, body?: unknown): Promise<T> {
     const url = `${root}${path}`;
     const doFetch = fetchImpl ?? fetch;
-    const res = await doFetch(url, { headers: { Accept: "application/json" } });
+    const headers: Record<string, string> = { Accept: "application/json" };
+    const token = await getAccessToken?.();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const init: RequestInit = { method, headers };
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(body);
+    }
+    const res = await doFetch(url, init);
     if (!res.ok) throw new ApiError(res.status, url);
     return (await res.json()) as T;
   }
 
   return {
-    getLanguages: (): Promise<ApiLanguage[]> => get<ApiLanguage[]>("/languages"),
+    getLanguages: (): Promise<ApiLanguage[]> => request<ApiLanguage[]>("GET", "/languages"),
+    getProfile: (): Promise<ApiProfile> => request<ApiProfile>("GET", "/me/profile"),
+    updateProfile: (data: ApiProfileUpdate): Promise<ApiProfile> =>
+      request<ApiProfile>("PUT", "/me/profile", data),
+    getEnrollments: (): Promise<ApiEnrollment[]> =>
+      request<ApiEnrollment[]>("GET", "/me/enrollments"),
+    saveEnrollment: (targetLanguage: string, data: ApiEnrollmentUpdate): Promise<ApiEnrollment> =>
+      request<ApiEnrollment>("PUT", `/me/enrollments/${encodeURIComponent(targetLanguage)}`, data),
   };
 }
 

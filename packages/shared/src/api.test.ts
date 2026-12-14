@@ -7,6 +7,10 @@ function fakeFetch(status: number, body: unknown) {
   return vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status }));
 }
 
+function headersOf(f: ReturnType<typeof fakeFetch>): Record<string, string> {
+  return (f.mock.calls[0][1]?.headers ?? {}) as Record<string, string>;
+}
+
 describe("createApiClient", () => {
   it("calls the right URL without double slashes and parses the result", async () => {
     const f = fakeFetch(200, languages);
@@ -21,5 +25,65 @@ describe("createApiClient", () => {
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).status).toBe(500);
     expect((err as ApiError).message).toContain("500");
+  });
+
+  it("sends no Authorization header without a token", async () => {
+    const f = fakeFetch(200, languages);
+    await createApiClient({ baseUrl: "http://api.test", fetch: f }).getLanguages();
+    expect(headersOf(f).Authorization).toBeUndefined();
+    const f2 = fakeFetch(200, languages);
+    await createApiClient({
+      baseUrl: "http://api.test",
+      fetch: f2,
+      getAccessToken: async () => null,
+    }).getLanguages();
+    expect(headersOf(f2).Authorization).toBeUndefined();
+  });
+
+  it("sends a bearer token when available", async () => {
+    const f = fakeFetch(200, { native_language: "en" });
+    const client = createApiClient({
+      baseUrl: "http://api.test",
+      fetch: f,
+      getAccessToken: async () => "tok",
+    });
+    await expect(client.getProfile()).resolves.toEqual({ native_language: "en" });
+    expect(f.mock.calls[0][0]).toBe("http://api.test/me/profile");
+    expect(f.mock.calls[0][1]?.method).toBe("GET");
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("updateProfile PUTs a JSON body", async () => {
+    const f = fakeFetch(200, { native_language: "pl" });
+    const client = createApiClient({ baseUrl: "http://api.test", fetch: f });
+    await client.updateProfile({ native_language: "pl" });
+    expect(f.mock.calls[0][0]).toBe("http://api.test/me/profile");
+    expect(f.mock.calls[0][1]?.method).toBe("PUT");
+    expect(f.mock.calls[0][1]?.body).toBe(JSON.stringify({ native_language: "pl" }));
+    expect(headersOf(f)["Content-Type"]).toBe("application/json");
+  });
+
+  it("getEnrollments and saveEnrollment use the right URL and method", async () => {
+    const enrollment = { target_language: "es", level: "A1", level_source: "self" };
+    const f = fakeFetch(200, [enrollment]);
+    const client = createApiClient({ baseUrl: "http://api.test", fetch: f });
+    await expect(client.getEnrollments()).resolves.toEqual([enrollment]);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/me/enrollments");
+    expect(f.mock.calls[0][1]?.method).toBe("GET");
+
+    const f2 = fakeFetch(200, enrollment);
+    await createApiClient({ baseUrl: "http://api.test", fetch: f2 }).saveEnrollment("es", {
+      level: "A1",
+    });
+    expect(f2.mock.calls[0][0]).toBe("http://api.test/me/enrollments/es");
+    expect(f2.mock.calls[0][1]?.method).toBe("PUT");
+    expect(f2.mock.calls[0][1]?.body).toBe(JSON.stringify({ level: "A1" }));
+  });
+
+  it("surfaces 401 as ApiError with status 401", async () => {
+    const client = createApiClient({ baseUrl: "http://api.test", fetch: fakeFetch(401, {}) });
+    const err = await client.getProfile().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(401);
   });
 });
