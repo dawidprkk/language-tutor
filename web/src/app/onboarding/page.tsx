@@ -23,6 +23,7 @@ function OnboardingForm() {
   const adding = useSearchParams().get("add") === "1";
   const [languages, setLanguages] = useState<ApiLanguage[]>([]);
   const [native, setNative] = useState("");
+  const [nativeKnown, setNativeKnown] = useState(false);
   const [target, setTarget] = useState("");
   const [level, setLevel] = useState(DEFAULT_LEVEL);
   const [error, setError] = useState<string | null>(null);
@@ -40,13 +41,19 @@ function OnboardingForm() {
         setLanguages(await api.getLanguages());
         if (adding) {
           const profile = await api.getProfile();
-          if (profile.native_language) setNative(profile.native_language);
+          if (profile.native_language) {
+            setNative(profile.native_language);
+            setNativeKnown(true);
+          }
         }
       } catch {
         setError("Could not load languages. Please try again later.");
       }
     })();
   }, [router, adding]);
+
+  // Skip the native step only once the saved native language has loaded.
+  const skipNative = adding && nativeKnown;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -59,7 +66,7 @@ function OnboardingForm() {
     setBusy(true);
     try {
       const api = getAuthedApi();
-      if (!adding) await api.updateProfile({ native_language: native });
+      if (!skipNative) await api.updateProfile({ native_language: native });
       await api.saveEnrollment(target, { level });
       router.replace("/");
     } catch {
@@ -75,7 +82,7 @@ function OnboardingForm() {
         {adding ? "Add a language" : "Welcome"}
       </h1>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
-        {!adding && (
+        {!skipNative && (
           <>
             <label htmlFor="native" className="text-sm font-medium">
               I speak
