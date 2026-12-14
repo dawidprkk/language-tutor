@@ -1,11 +1,19 @@
 """FastAPI app. Run locally: uv run uvicorn tutor_api.main:app --reload"""
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from tutor_api.settings import cors_origins
 from tutor_core.languages import LANGUAGES
 
 app = FastAPI(title="Language Tutor API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins(),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/health")
