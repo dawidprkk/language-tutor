@@ -6,12 +6,14 @@ export type Language = {
 
 // Languages the tutor can teach. Add a language here to offer it in the UI.
 export const LANGUAGES: Language[] = [
-  { code: "es", name: "Spanish", nativeName: "Español" },
+  { code: "en", name: "English", nativeName: "English" },
   { code: "de", name: "German", nativeName: "Deutsch" },
-  { code: "fr", name: "French", nativeName: "Français" },
-  { code: "it", name: "Italian", nativeName: "Italiano" },
+  { code: "es", name: "Spanish", nativeName: "Español" },
+  { code: "pt-BR", name: "Portuguese (Brazil)", nativeName: "Português (Brasil)" },
+  { code: "pl", name: "Polish", nativeName: "Polski" },
 ];
 
 export function findLanguage(code: string): Language | undefined {
-  return LANGUAGES.find((l) => l.code === code.toLowerCase());
+  const wanted = code.toLowerCase();
+  return LANGUAGES.find((l) => l.code.toLowerCase() === wanted);
 }
