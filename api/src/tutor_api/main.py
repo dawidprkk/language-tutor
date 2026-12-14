@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from tutor_api.auth import User, current_user
+from tutor_api.me import router as me_router
 from tutor_api.settings import cors_origins
 from tutor_core.languages import LANGUAGES
 
@@ -17,6 +18,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(me_router)
 
 
 @app.get("/health")
