@@ -8,6 +8,7 @@ dependencies = [
     "de-core-news-sm",
     "en-core-web-sm",
     "es-core-news-sm",
+    "httpx>=0.29.0",
     "pl-core-news-sm",
     "psycopg[binary]>=3.3.10",
     "pt-core-news-sm",
