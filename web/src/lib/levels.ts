@@ -10,6 +10,11 @@ export const LEVELS = [
 
 export const DEFAULT_LEVEL = "A0";
 
+// Compact form for pills: "A1 · Beginner".
+export function levelPill(level: string): string {
+  return levelLabel(level).replace(" – ", " · ");
+}
+
 export function levelLabel(level: string): string {
   return LEVELS.find((l) => l.value === level)?.label ?? level;
 }

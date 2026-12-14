@@ -21,10 +21,10 @@ export function AuthStatus() {
     return () => data.subscription.unsubscribe();
   }, [configured]);
 
-  if (!ready) return <p className="text-sm text-neutral-400">&nbsp;</p>;
+  if (!ready) return <p className="text-sm text-muted">&nbsp;</p>;
   if (!email) {
     return (
-      <Link href="/login" className="text-sm underline">
+      <Link href="/login" className="link-quiet text-sm">
         Log in
       </Link>
     );
@@ -32,7 +32,7 @@ export function AuthStatus() {
   return (
     <p className="flex items-center gap-3 text-sm">
       <span>Logged in as {email}</span>
-      <button type="button" onClick={() => getSupabase().auth.signOut()} className="underline">
+      <button type="button" onClick={() => getSupabase().auth.signOut()} className="link-quiet">
         Log out
       </button>
     </p>

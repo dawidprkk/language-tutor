@@ -75,10 +75,10 @@ function OnboardingForm() {
     }
   }
 
-  const field = "rounded border border-neutral-300 px-3 py-2";
+  const field = "field";
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-8">
-      <h1 className="text-3xl font-bold tracking-tight">
+      <h1 className="font-serif text-3xl font-semibold tracking-tight">
         {adding ? "Add a language" : "Welcome"}
       </h1>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
@@ -127,12 +127,12 @@ function OnboardingForm() {
         <button
           type="submit"
           disabled={busy}
-          className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
+          className="btn-primary"
         >
           {busy ? "Saving…" : "Continue"}
         </button>
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}

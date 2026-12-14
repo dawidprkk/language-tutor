@@ -33,20 +33,20 @@ export function LessonView() {
   return (
     <main className="mx-auto grid min-h-screen max-w-5xl gap-8 p-8 md:grid-cols-[2fr_1fr]">
       <section>
-        <Link href="/" className="text-sm text-neutral-500 underline">
+        <Link href="/" className="link-quiet text-sm">
           Back
         </Link>
         {error && (
-          <p role="alert" className="mt-4 text-sm text-red-600">
+          <p role="alert" className="mt-4 text-sm text-danger">
             {error}
           </p>
         )}
-        {!lesson && !error && <p className="mt-4 text-sm text-neutral-400">Loading lesson…</p>}
+        {!lesson && !error && <p className="mt-4 text-sm text-muted">Loading lesson…</p>}
         {lesson && (
           <>
-            <h1 className="mt-4 text-3xl font-bold tracking-tight">{lesson.title}</h1>
-            <p className="mt-2 text-sm text-neutral-500">Click a word you don&apos;t know.</p>
-            <p className="mt-6 whitespace-pre-wrap text-xl leading-relaxed">
+            <h1 className="mt-4 font-serif text-3xl font-semibold tracking-tight">{lesson.title}</h1>
+            <p className="mt-2 text-sm text-muted">Click a word you don&apos;t know.</p>
+            <p className="story mt-6 whitespace-pre-wrap">
               {lesson.tokens.map((t, i) => (
                 <span key={i}>
                   {t.is_word ? (
@@ -54,11 +54,7 @@ export function LessonView() {
                       type="button"
                       aria-pressed={marks.has(i)}
                       onClick={() => setMarks((m) => toggleMark(m, i))}
-                      className={
-                        marks.has(i)
-                          ? "rounded bg-yellow-200 px-0.5 underline"
-                          : "rounded px-0.5 hover:bg-neutral-100"
-                      }
+                      className="word"
                     >
                       {t.text}
                     </button>
@@ -72,7 +68,7 @@ export function LessonView() {
           </>
         )}
       </section>
-      <aside className="rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-400">
+      <aside className="rounded-card border border-dashed border-border p-4 text-sm text-muted">
         Guess and explanation coming soon.
       </aside>
     </main>
