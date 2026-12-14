@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import type { ApiLanguage } from "@tutor/shared";
 import { getAuthedApi } from "../../lib/api-client";
 import { DEFAULT_LEVEL } from "../../lib/levels";
@@ -10,7 +10,17 @@ import { getSupabase } from "../../lib/supabase";
 import { LevelPicker } from "../level-picker";
 
 export default function OnboardingPage() {
+  return (
+    <Suspense fallback={null}>
+      <OnboardingForm />
+    </Suspense>
+  );
+}
+
+function OnboardingForm() {
   const router = useRouter();
+  // `?add=1`: an onboarded user adds another language and keeps their native one.
+  const adding = useSearchParams().get("add") === "1";
   const [languages, setLanguages] = useState<ApiLanguage[]>([]);
   const [native, setNative] = useState("");
   const [target, setTarget] = useState("");
@@ -26,12 +36,17 @@ export default function OnboardingPage() {
           router.replace("/login");
           return;
         }
-        setLanguages(await getAuthedApi().getLanguages());
+        const api = getAuthedApi();
+        setLanguages(await api.getLanguages());
+        if (adding) {
+          const profile = await api.getProfile();
+          if (profile.native_language) setNative(profile.native_language);
+        }
       } catch {
         setError("Could not load languages. Please try again later.");
       }
     })();
-  }, [router]);
+  }, [router, adding]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -44,7 +59,7 @@ export default function OnboardingPage() {
     setBusy(true);
     try {
       const api = getAuthedApi();
-      await api.updateProfile({ native_language: native });
+      if (!adding) await api.updateProfile({ native_language: native });
       await api.saveEnrollment(target, { level });
       router.replace("/");
     } catch {
@@ -56,24 +71,30 @@ export default function OnboardingPage() {
   const field = "rounded border border-neutral-300 px-3 py-2";
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-8">
-      <h1 className="text-3xl font-bold tracking-tight">Welcome</h1>
+      <h1 className="text-3xl font-bold tracking-tight">
+        {adding ? "Add a language" : "Welcome"}
+      </h1>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
-        <label htmlFor="native" className="text-sm font-medium">
-          I speak
-        </label>
-        <select
-          id="native"
-          value={native}
-          onChange={(e) => setNative(e.target.value)}
-          className={field}
-        >
-          <option value="">Choose…</option>
-          {languages.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.name}
-            </option>
-          ))}
-        </select>
+        {!adding && (
+          <>
+            <label htmlFor="native" className="text-sm font-medium">
+              I speak
+            </label>
+            <select
+              id="native"
+              value={native}
+              onChange={(e) => setNative(e.target.value)}
+              className={field}
+            >
+              <option value="">Choose…</option>
+              {languages.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         <label htmlFor="target" className="text-sm font-medium">
           I want to learn
         </label>

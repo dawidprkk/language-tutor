@@ -14,15 +14,16 @@ export default function Home() {
           brings weak words back at the right time.
         </p>
       </div>
-      <EnrollmentGate />
-      <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-          Pick a language
-        </h2>
-        <Suspense fallback={<p className="text-sm text-neutral-400">Loading languages…</p>}>
-          <LanguageList />
-        </Suspense>
-      </section>
+      <EnrollmentGate>
+        <section>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+            Pick a language
+          </h2>
+          <Suspense fallback={<p className="text-sm text-neutral-400">Loading languages…</p>}>
+            <LanguageList />
+          </Suspense>
+        </section>
+      </EnrollmentGate>
       <p className="text-sm text-neutral-400">Voice sessions are coming soon.</p>
     </main>
   );
