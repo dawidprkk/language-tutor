@@ -37,6 +37,67 @@
         "title": "EnrollmentOut",
         "type": "object"
       },
+      "GuessIn": {
+        "properties": {
+          "guess": {
+            "title": "Guess",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "token_index": {
+            "title": "Token Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "language",
+          "token_index",
+          "guess"
+        ],
+        "title": "GuessIn",
+        "type": "object"
+      },
+      "GuessOut": {
+        "properties": {
+          "context": {
+            "title": "Context",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "lemma": {
+            "title": "Lemma",
+            "type": "string"
+          },
+          "translation": {
+            "title": "Translation",
+            "type": "string"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word",
+          "lemma",
+          "translation",
+          "context",
+          "verdict",
+          "explanation"
+        ],
+        "title": "GuessOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -321,6 +382,53 @@
           }
         },
         "summary": "Get Sample Lesson",
+        "tags": [
+          "lessons"
+        ]
+      }
+    },
+    "/lessons/sample/guesses": {
+      "post": {
+        "description": "Judge and save a guess for a word of the sample lesson.",
+        "operationId": "post_sample_guess_lessons_sample_guesses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Sample Guess",
         "tags": [
           "lessons"
         ]
