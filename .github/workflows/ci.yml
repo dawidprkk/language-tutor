@@ -31,9 +31,16 @@ jobs:
   # One job for the whole Python workspace (agent/, core/, api/), run from the root.
   python:
     runs-on: ubuntu-latest
+    env:
+      # Local Supabase Postgres started below (fixed local-only credentials, not a secret).
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v6
+      # Starts Supabase's Postgres 17 image (auth schema, anon/authenticated roles)
+      # and applies every file in supabase/migrations/. Fails if a migration fails.
+      # Runs the CLI with npx: the repo allows only selected actions, so no setup-cli action.
+      - run: npx -y supabase@3.6.0 db start
       - run: uv sync --all-packages --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
