@@ -1,4 +1,4 @@
-import { LANGUAGES } from "@/lib/languages";
+import { LANGUAGES } from "@tutor/shared";
 
 export default function Home() {
   return (

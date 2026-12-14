@@ -6,11 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint && (cd ../packages/shared && eslint)",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@tutor/shared": "file:../packages/shared",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
