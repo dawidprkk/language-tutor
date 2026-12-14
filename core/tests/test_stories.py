@@ -4,6 +4,7 @@ from importlib import resources
 import pytest
 
 from tutor_core.languages import LANGUAGES
+from tutor_core.lemmas import lemmatize
 from tutor_core.levels import Level, is_beginner, parse_level
 from tutor_core.stories import get_story
 
@@ -37,6 +38,28 @@ def test_raw_levels_parse():
 
 def test_lookup_is_case_insensitive():
     assert get_story("PT-br").language == "pt-BR"
+
+
+@pytest.mark.parametrize("lang", LANGUAGES, ids=lambda lang: lang.code)
+def test_translations_cover_every_word_lemma(lang):
+    story = get_story(lang.code)
+    missing = {
+        (t.text, t.lemma)
+        for t in lemmatize(story.body, lang.code)
+        if t.is_word and story.translate(t.lemma) is None
+    }
+    assert not missing
+
+
+def test_translate_is_case_insensitive():
+    story = get_story("de")
+    assert story.translate("hund") == "dog"
+    assert story.translate("HUND") == "dog"
+    assert story.translate("Hund") == "dog"
+
+
+def test_translate_unknown_returns_none():
+    assert get_story("en").translate("zebra") is None
 
 
 def test_unknown_language_raises():
