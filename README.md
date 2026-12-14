@@ -38,7 +38,8 @@ cp .env.example .env      # fill in keys when a feature needs them
 cd web && npm ci && npm run dev                      # http://localhost:3000
 uv sync --all-packages && uv run pytest -q           # Python: agent, core, api
 uv run uvicorn tutor_api.main:app --reload           # API on http://localhost:8000
-uv run python -m tutor_api.export_openapi            # refresh packages/shared/openapi.json after API changes
+uv run python -m tutor_api.export_openapi            # 1. refresh packages/shared/openapi.json after API changes
+(cd web && npm run gen:api)                          # 2. regenerate packages/shared/src/api-types.ts from it
 ```
 
 ## How work happens here
