@@ -1,4 +1,5 @@
-import { LANGUAGES } from "@tutor/shared";
+import { Suspense } from "react";
+import { LanguageList } from "./language-list";
 
 export default function Home() {
   return (
@@ -14,14 +15,9 @@ export default function Home() {
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
           Pick a language
         </h2>
-        <ul className="grid grid-cols-2 gap-3">
-          {LANGUAGES.map((l) => (
-            <li key={l.code} className="rounded-xl border border-neutral-200 p-4">
-              <div className="font-medium">{l.name}</div>
-              <div className="text-sm text-neutral-500">{l.nativeName}</div>
-            </li>
-          ))}
-        </ul>
+        <Suspense fallback={<p className="text-sm text-neutral-400">Loading languages…</p>}>
+          <LanguageList />
+        </Suspense>
       </section>
       <p className="text-sm text-neutral-400">Voice sessions are coming soon.</p>
     </main>
