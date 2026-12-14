@@ -41,6 +41,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lessons/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sample Lesson
+         * @description The built-in story for a language, split into tokens.
+         */
+        get: operations["get_sample_lesson_lessons_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -145,6 +165,19 @@ export interface components {
             /** Native Name */
             native_name: string;
         };
+        /** LessonOut */
+        LessonOut: {
+            /** Language */
+            language: string;
+            /** Level */
+            level: string;
+            /** Story Id */
+            story_id: string;
+            /** Title */
+            title: string;
+            /** Tokens */
+            tokens: components["schemas"]["TokenOut"][];
+        };
         /** ProfileIn */
         ProfileIn: {
             /** Native Language */
@@ -154,6 +187,17 @@ export interface components {
         ProfileOut: {
             /** Native Language */
             native_language: string | null;
+        };
+        /** TokenOut */
+        TokenOut: {
+            /** Is Word */
+            is_word: boolean;
+            /** Lemma */
+            lemma: string;
+            /** Text */
+            text: string;
+            /** Whitespace */
+            whitespace: string;
         };
         /** User */
         User: {
@@ -220,6 +264,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LanguageOut"][];
+                };
+            };
+        };
+    };
+    get_sample_lesson_lessons_sample_get: {
+        parameters: {
+            query: {
+                language: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

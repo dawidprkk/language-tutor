@@ -73,6 +73,42 @@
         "title": "LanguageOut",
         "type": "object"
       },
+      "LessonOut": {
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "story_id": {
+            "title": "Story Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/TokenOut"
+            },
+            "title": "Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "story_id",
+          "language",
+          "title",
+          "level",
+          "tokens"
+        ],
+        "title": "LessonOut",
+        "type": "object"
+      },
       "ProfileIn": {
         "properties": {
           "native_language": {
@@ -104,6 +140,34 @@
           "native_language"
         ],
         "title": "ProfileOut",
+        "type": "object"
+      },
+      "TokenOut": {
+        "properties": {
+          "is_word": {
+            "title": "Is Word",
+            "type": "boolean"
+          },
+          "lemma": {
+            "title": "Lemma",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "whitespace": {
+            "title": "Whitespace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "lemma",
+          "is_word",
+          "whitespace"
+        ],
+        "title": "TokenOut",
         "type": "object"
       },
       "User": {
@@ -217,6 +281,49 @@
           }
         },
         "summary": "List Languages"
+      }
+    },
+    "/lessons/sample": {
+      "get": {
+        "description": "The built-in story for a language, split into tokens.",
+        "operationId": "get_sample_lesson_lessons_sample_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "title": "Language",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Sample Lesson",
+        "tags": [
+          "lessons"
+        ]
       }
     },
     "/me": {
