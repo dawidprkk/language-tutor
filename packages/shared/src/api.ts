@@ -1,7 +1,6 @@
 import type { components } from "./api-types";
 
-// Friendly aliases for generated API schemas. `Language` already names the
-// UI language type in ./languages, so the API shape is `ApiLanguage`.
+// Friendly aliases for generated API schemas.
 export type ApiLanguage = components["schemas"]["LanguageOut"];
 
 export interface ApiClientOptions {
