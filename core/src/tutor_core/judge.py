@@ -11,7 +11,8 @@ Word: {word}
 Context sentence: {context}
 Expected translation: {expected}
 Student's guess: {guess}
-Reply in {native_language} with exactly two lines:
+Reply with exactly two lines. Keep the words VERDICT and EXPLANATION and the verdict
+value in English. Write the explanation in {native_language}:
 VERDICT: right, close or wrong
 EXPLANATION: one short sentence"""
 
