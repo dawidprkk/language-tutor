@@ -89,6 +89,39 @@ describe("createApiClient", () => {
     expect(f.mock.calls[0][1]?.method).toBe("GET");
   });
 
+  it("submitGuess POSTs a JSON body with the bearer token", async () => {
+    const result = {
+      context: "c",
+      explanation: "e",
+      lemma: "l",
+      translation: "t",
+      verdict: "correct",
+      word: "w",
+    };
+    const f = fakeFetch(200, result);
+    const client = createApiClient({
+      baseUrl: "http://api.test",
+      fetch: f,
+      getAccessToken: async () => "tok",
+    });
+    const guess = { language: "es", token_index: 2, guess: "cat" };
+    await expect(client.submitGuess(guess)).resolves.toEqual(result);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/lessons/sample/guesses");
+    expect(f.mock.calls[0][1]?.method).toBe("POST");
+    expect(f.mock.calls[0][1]?.body).toBe(JSON.stringify(guess));
+    expect(headersOf(f)["Content-Type"]).toBe("application/json");
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("submitGuess throws ApiError on a non-OK response", async () => {
+    const client = createApiClient({ baseUrl: "http://api.test", fetch: fakeFetch(422, {}) });
+    const err = await client
+      .submitGuess({ language: "es", token_index: 0, guess: "x" })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(422);
+  });
+
   it("surfaces 401 as ApiError with status 401", async () => {
     const client = createApiClient({ baseUrl: "http://api.test", fetch: fakeFetch(401, {}) });
     const err = await client.getProfile().catch((e: unknown) => e);
