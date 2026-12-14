@@ -6,6 +6,8 @@ export type ApiProfile = components["schemas"]["ProfileOut"];
 export type ApiProfileUpdate = components["schemas"]["ProfileIn"];
 export type ApiEnrollment = components["schemas"]["EnrollmentOut"];
 export type ApiEnrollmentUpdate = components["schemas"]["EnrollmentIn"];
+export type ApiLesson = components["schemas"]["LessonOut"];
+export type ApiToken = components["schemas"]["TokenOut"];
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -52,6 +54,8 @@ export function createApiClient({ baseUrl, fetch: fetchImpl, getAccessToken }: A
       request<ApiEnrollment[]>("GET", "/me/enrollments"),
     saveEnrollment: (targetLanguage: string, data: ApiEnrollmentUpdate): Promise<ApiEnrollment> =>
       request<ApiEnrollment>("PUT", `/me/enrollments/${encodeURIComponent(targetLanguage)}`, data),
+    getSampleLesson: (language: string): Promise<ApiLesson> =>
+      request<ApiLesson>("GET", `/lessons/sample?language=${encodeURIComponent(language)}`),
   };
 }
 

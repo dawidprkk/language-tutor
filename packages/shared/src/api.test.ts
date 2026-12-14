@@ -80,6 +80,15 @@ describe("createApiClient", () => {
     expect(f2.mock.calls[0][1]?.body).toBe(JSON.stringify({ level: "A1" }));
   });
 
+  it("getSampleLesson GETs the sample with an encoded language", async () => {
+    const lesson = { story_id: "s", language: "es", title: "T", level: "A1", tokens: [] };
+    const f = fakeFetch(200, lesson);
+    const client = createApiClient({ baseUrl: "http://api.test", fetch: f });
+    await expect(client.getSampleLesson("es")).resolves.toEqual(lesson);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/lessons/sample?language=es");
+    expect(f.mock.calls[0][1]?.method).toBe("GET");
+  });
+
   it("surfaces 401 as ApiError with status 401", async () => {
     const client = createApiClient({ baseUrl: "http://api.test", fetch: fakeFetch(401, {}) });
     const err = await client.getProfile().catch((e: unknown) => e);

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ApiEnrollment } from "@tutor/shared";
@@ -55,6 +56,12 @@ export function EnrollmentGate() {
           <li key={e.target_language} className="rounded-xl border border-neutral-200 p-4">
             <span className="font-medium">{e.target_language}</span>
             <span className="ml-2 text-sm text-neutral-500">{levelLabel(e.level)}</span>
+            <Link
+              href={`/lesson/${encodeURIComponent(e.target_language)}`}
+              className="ml-4 text-sm font-medium underline"
+            >
+              Start lesson
+            </Link>
           </li>
         ))}
       </ul>
