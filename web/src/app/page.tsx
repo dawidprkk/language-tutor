@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AuthStatus } from "./auth-status";
+import { EnrollmentGate } from "./enrollment-gate";
 import { LanguageList } from "./language-list";
 
 export default function Home() {
@@ -13,6 +14,7 @@ export default function Home() {
           brings weak words back at the right time.
         </p>
       </div>
+      <EnrollmentGate />
       <section>
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
           Pick a language
