@@ -24,6 +24,7 @@ class Token:
     lemma: str
     pos: str
     is_word: bool
+    whitespace: str = ""
 
 
 @cache
@@ -46,6 +47,7 @@ def lemmatize(text: str, language: str) -> list[Token]:
             lemma=t.lemma_,
             pos=t.pos_,
             is_word=any(c.isalpha() for c in t.text),
+            whitespace=t.whitespace_,
         )
         for t in doc
     ]
