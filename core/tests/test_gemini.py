@@ -57,6 +57,7 @@ def test_env_missing_key():
 
 
 def test_env_default_and_custom_model():
+    assert DEFAULT_MODEL == "gemini-3.5-flash-lite"
     assert provider_from_env({"GEMINI_API_KEY": "k"})._config.model == DEFAULT_MODEL
     custom = {"GEMINI_API_KEY": "k", "GEMINI_MODEL": " x "}
     assert provider_from_env(custom)._config.model == "x"

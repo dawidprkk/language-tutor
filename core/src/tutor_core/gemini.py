@@ -7,7 +7,7 @@ import httpx
 
 from tutor_core.llm import LLMConfig
 
-DEFAULT_MODEL = "gemini-2.5-flash-lite"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 
