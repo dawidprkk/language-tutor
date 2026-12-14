@@ -1,19 +1,9 @@
 """System prompts for the tutor voice agent."""
 
-from enum import StrEnum
-
-
-class Level(StrEnum):
-    """CEFR levels: A1 is a beginner, C1 is advanced."""
-
-    A1 = "A1"
-    A2 = "A2"
-    B1 = "B1"
-    B2 = "B2"
-    C1 = "C1"
-
+from tutor_core.levels import Level
 
 _LEVEL_STYLE = {
+    Level.A0: "Use single words and very short phrases. Speak very slowly. Say things twice.",
     Level.A1: "Use very short sentences and only common words. Speak slowly.",
     Level.A2: "Use short sentences and everyday words.",
     Level.B1: "Use normal sentences. Explain new words briefly.",

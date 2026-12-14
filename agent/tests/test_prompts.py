@@ -17,3 +17,9 @@ def test_every_level_has_a_style(level):
 def test_empty_language_is_rejected():
     with pytest.raises(ValueError):
         build_system_prompt("  ", Level.B1)
+
+
+def test_a0_prompt_has_its_own_style():
+    prompt = build_system_prompt("Polish", Level.A0)
+    assert "A0" in prompt
+    assert "single words" in prompt
