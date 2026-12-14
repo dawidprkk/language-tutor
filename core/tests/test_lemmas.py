@@ -57,6 +57,12 @@ def test_unique_lemmas_order_and_duplicates():
     assert unique_lemmas("dom domu domem", "pl") == ["dom"]
 
 
+def test_contraction_pieces_are_words():
+    lemmas = unique_lemmas("I don't know, it's fine", "en")
+    assert "not" in lemmas
+    assert "be" in lemmas
+
+
 def test_unknown_language_raises():
     with pytest.raises(ValueError):
         lemmatize("hello", "xx")

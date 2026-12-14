@@ -45,7 +45,7 @@ def lemmatize(text: str, language: str) -> list[Token]:
             text=t.text,
             lemma=t.lemma_,
             pos=t.pos_,
-            is_word=t.is_alpha,
+            is_word=any(c.isalpha() for c in t.text),
         )
         for t in doc
     ]
