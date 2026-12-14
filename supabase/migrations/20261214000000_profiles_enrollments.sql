@@ -21,6 +21,10 @@ create table public.enrollments (
 alter table public.profiles enable row level security;
 alter table public.enrollments enable row level security;
 
+-- Local Supabase grants anon access to new tables by default; hosted does not.
+-- Make both behave the same.
+revoke all on public.profiles, public.enrollments from anon;
+
 grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update on public.enrollments to authenticated;
 
