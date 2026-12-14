@@ -23,6 +23,25 @@
         ],
         "title": "LanguageOut",
         "type": "object"
+      },
+      "User": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "User",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -76,6 +95,30 @@
           }
         },
         "summary": "List Languages"
+      }
+    },
+    "/me": {
+      "get": {
+        "description": "The logged-in user. Needs `Authorization: Bearer <Supabase access token>`.",
+        "operationId": "me_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Me"
       }
     }
   }

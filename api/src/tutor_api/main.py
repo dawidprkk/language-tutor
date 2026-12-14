@@ -1,9 +1,12 @@
 """FastAPI app. Run locally: uv run uvicorn tutor_api.main:app --reload"""
 
-from fastapi import FastAPI
+from typing import Annotated
+
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from tutor_api.auth import User, current_user
 from tutor_api.settings import cors_origins
 from tutor_core.languages import LANGUAGES
 
@@ -35,3 +38,9 @@ def list_languages() -> list[LanguageOut]:
         LanguageOut(code=lang.code, name=lang.name, native_name=lang.native_name)
         for lang in LANGUAGES
     ]
+
+
+@app.get("/me")
+def me(user: Annotated[User, Depends(current_user)]) -> User:
+    """The logged-in user. Needs `Authorization: Bearer <Supabase access token>`."""
+    return user
