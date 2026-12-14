@@ -1,4 +1,4 @@
-from tutor_agent.answers import answers_match, normalize_answer
+from tutor_core.answers import answers_match, normalize_answer
 
 
 def test_lowercases() -> None:
