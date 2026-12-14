@@ -44,7 +44,7 @@ A task is done only when every check for the folders you touched passes. CI (`.g
 ## Agent notes
 
 - Prompts live in `agent/src/tutor_agent/prompts.py`.
-- Student levels use the CEFR scale (A1 beginner to C1 advanced). See `Level`.
+- Student levels use the CEFR scale, from A0 (total beginner) to C1 (advanced). `Level` lives in `core/src/tutor_core/levels.py`. A0–A2 count as beginners (`is_beginner`). Import it from `tutor_core.levels`; don't define levels anywhere else.
 
 ## Known pitfalls
 
