@@ -1,0 +1,46 @@
+import type { ApiGuessResult } from "@tutor/shared";
+
+// State of the right-hand panel: nothing picked, asking for a guess, waiting, result or error.
+export type GuessPanel =
+  | { status: "idle" }
+  | { status: "asking"; index: number }
+  | { status: "loading"; index: number }
+  | { status: "done"; index: number; result: ApiGuessResult }
+  | { status: "error"; index: number };
+
+export const GUESS_ERROR_MESSAGE = "Could not check your guess. Please try again.";
+
+export const idlePanel: GuessPanel = { status: "idle" };
+
+// Clicking a word always starts a fresh guess for that word.
+export function selectWord(index: number): GuessPanel {
+  return { status: "asking", index };
+}
+
+export function canSubmit(guess: string, panel: GuessPanel): boolean {
+  return guess.trim().length > 0 && (panel.status === "asking" || panel.status === "error");
+}
+
+export function startSubmit(panel: GuessPanel): GuessPanel {
+  return panel.status === "idle" ? panel : { status: "loading", index: panel.index };
+}
+
+// Ignore a response that arrives after the student picked another word.
+export function finishSubmit(panel: GuessPanel, index: number, result: ApiGuessResult): GuessPanel {
+  return panel.status === "loading" && panel.index === index ? { status: "done", index, result } : panel;
+}
+
+export function failSubmit(panel: GuessPanel, index: number): GuessPanel {
+  return panel.status === "loading" && panel.index === index ? { status: "error", index } : panel;
+}
+
+export function verdictLabel(verdict: string): string {
+  switch (verdict.toLowerCase()) {
+    case "right":
+      return "Right";
+    case "close":
+      return "Close";
+    default:
+      return "Not quite";
+  }
+}

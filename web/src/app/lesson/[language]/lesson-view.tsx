@@ -2,9 +2,20 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { ApiLesson } from "@tutor/shared";
 import { getAuthedApi } from "../../../lib/api-client";
+import {
+  GUESS_ERROR_MESSAGE,
+  canSubmit,
+  failSubmit,
+  finishSubmit,
+  idlePanel,
+  selectWord,
+  startSubmit,
+  verdictLabel,
+  type GuessPanel,
+} from "../../../lib/guess-panel";
 import { toggleMark } from "../../../lib/marks";
 import { getSupabase } from "../../../lib/supabase";
 
@@ -14,6 +25,8 @@ export function LessonView() {
   const [lesson, setLesson] = useState<ApiLesson | null>(null);
   const [marks, setMarks] = useState<ReadonlySet<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<GuessPanel>(idlePanel);
+  const [guess, setGuess] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -29,6 +42,25 @@ export function LessonView() {
       }
     })();
   }, [language, router]);
+
+  function pickWord(index: number) {
+    setMarks((m) => (m.has(index) ? m : toggleMark(m, index)));
+    setGuess("");
+    setPanel(selectWord(index));
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (panel.status === "idle" || !canSubmit(guess, panel)) return;
+    const index = panel.index;
+    setPanel(startSubmit(panel));
+    try {
+      const result = await getAuthedApi().submitGuess({ language, token_index: index, guess: guess.trim() });
+      setPanel((p) => finishSubmit(p, index, result));
+    } catch {
+      setPanel((p) => failSubmit(p, index));
+    }
+  }
 
   return (
     <main className="mx-auto grid min-h-screen max-w-5xl gap-8 p-8 md:grid-cols-[2fr_1fr]">
@@ -53,7 +85,7 @@ export function LessonView() {
                     <button
                       type="button"
                       aria-pressed={marks.has(i)}
-                      onClick={() => setMarks((m) => toggleMark(m, i))}
+                      onClick={() => pickWord(i)}
                       className="word"
                     >
                       {t.text}
@@ -68,8 +100,41 @@ export function LessonView() {
           </>
         )}
       </section>
-      <aside className="rounded-card border border-dashed border-border p-4 text-sm text-muted">
-        Guess and explanation coming soon.
+      <aside className="rounded-card border border-border p-4 text-sm" aria-live="polite">
+        {panel.status === "idle" && <p className="text-muted">Pick a word to guess what it means.</p>}
+        {(panel.status === "asking" || panel.status === "loading" || panel.status === "error") && (
+          <form onSubmit={submit} key={panel.index}>
+            <label htmlFor="guess" className="font-serif text-lg font-semibold">
+              What do you think it means?
+            </label>
+            <input
+              id="guess"
+              className="field mt-3 w-full"
+              value={guess}
+              onChange={(e) => setGuess(e.target.value)}
+              disabled={panel.status === "loading"}
+              autoComplete="off"
+            />
+            {panel.status === "error" && (
+              <p role="alert" className="mt-2 text-danger">
+                {GUESS_ERROR_MESSAGE}
+              </p>
+            )}
+            <button type="submit" className="btn-primary mt-3" disabled={!canSubmit(guess, panel)}>
+              {panel.status === "loading" ? "Checking…" : "Check"}
+            </button>
+          </form>
+        )}
+        {panel.status === "done" && (
+          <div>
+            <p className="font-serif text-lg font-semibold">{verdictLabel(panel.result.verdict)}</p>
+            <p className="mt-3">
+              <span className="font-semibold">{panel.result.word}</span>: {panel.result.translation}
+            </p>
+            <p className="mt-3 text-muted">{panel.result.context}</p>
+            <p className="mt-3">{panel.result.explanation}</p>
+          </div>
+        )}
       </aside>
     </main>
   );
