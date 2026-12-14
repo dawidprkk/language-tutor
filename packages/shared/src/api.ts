@@ -7,6 +7,8 @@ export type ApiProfileUpdate = components["schemas"]["ProfileIn"];
 export type ApiEnrollment = components["schemas"]["EnrollmentOut"];
 export type ApiEnrollmentUpdate = components["schemas"]["EnrollmentIn"];
 export type ApiLesson = components["schemas"]["LessonOut"];
+export type ApiGuess = components["schemas"]["GuessIn"];
+export type ApiGuessResult = components["schemas"]["GuessOut"];
 export type ApiToken = components["schemas"]["TokenOut"];
 
 export interface ApiClientOptions {
@@ -29,7 +31,7 @@ export class ApiError extends Error {
 export function createApiClient({ baseUrl, fetch: fetchImpl, getAccessToken }: ApiClientOptions) {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function request<T>(method: "GET" | "PUT", path: string, body?: unknown): Promise<T> {
+  async function request<T>(method: "GET" | "PUT" | "POST", path: string, body?: unknown): Promise<T> {
     const url = `${root}${path}`;
     const doFetch = fetchImpl ?? fetch;
     const headers: Record<string, string> = { Accept: "application/json" };
@@ -56,6 +58,8 @@ export function createApiClient({ baseUrl, fetch: fetchImpl, getAccessToken }: A
       request<ApiEnrollment>("PUT", `/me/enrollments/${encodeURIComponent(targetLanguage)}`, data),
     getSampleLesson: (language: string): Promise<ApiLesson> =>
       request<ApiLesson>("GET", `/lessons/sample?language=${encodeURIComponent(language)}`),
+    submitGuess: (data: ApiGuess): Promise<ApiGuessResult> =>
+      request<ApiGuessResult>("POST", "/lessons/sample/guesses", data),
   };
 }
 
