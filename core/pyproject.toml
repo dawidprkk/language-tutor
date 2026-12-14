@@ -9,6 +9,7 @@ dependencies = [
     "en-core-web-sm",
     "es-core-news-sm",
     "pl-core-news-sm",
+    "psycopg[binary]>=3.3.10",
     "pt-core-news-sm",
     "spacy>=3.8.21",
 ]
