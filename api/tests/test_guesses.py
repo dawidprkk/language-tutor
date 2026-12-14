@@ -12,6 +12,7 @@ from tutor_api.auth import get_key_resolver
 from tutor_api.db import get_db
 from tutor_api.lessons import get_llm_provider
 from tutor_api.main import app
+from tutor_core.gemini import GeminiError
 from tutor_core.judge import Verdict
 from tutor_core.lessons import sample_lesson
 from tutor_core.submit import GuessResult
@@ -107,3 +108,23 @@ def test_no_llm_is_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     body = {"language": "de", "token_index": word_index(), "guess": "dog"}
     assert client.post(URL, json=body, headers=auth(uuid.uuid4())).status_code == 503
+
+
+class BadReplyProvider:
+    def complete(self, prompt: str) -> str:
+        return "SECRET garbage"
+
+
+class FailingProvider:
+    def complete(self, prompt: str) -> str:
+        raise GeminiError("network down")
+
+
+@pytest.mark.parametrize("provider", [BadReplyProvider(), FailingProvider()])
+def test_llm_failure_is_502(client: TestClient, conn: MagicMock, provider: object) -> None:
+    app.dependency_overrides[get_llm_provider] = lambda: provider
+    body = {"language": "de", "token_index": word_index(), "guess": "dog"}
+    r = client.post(URL, json=body, headers=auth(uuid.uuid4()))
+    assert r.status_code == 502
+    assert "SECRET" not in r.text
+    conn.commit.assert_not_called()

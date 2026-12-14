@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from tutor_api.auth import User, current_user
 from tutor_api.db import get_db
 from tutor_core.gemini import GeminiError, provider_from_env
+from tutor_core.judge import JudgeError
 from tutor_core.lessons import sample_lesson
 from tutor_core.llm import LLMProvider
 from tutor_core.submit import submit_sample_guess
@@ -86,6 +87,8 @@ def post_sample_guess(
         result = submit_sample_guess(
             conn, UUID(user.id), body.language, body.token_index, body.guess, provider
         )
+    except (JudgeError, GeminiError):
+        raise HTTPException(status_code=502, detail="The LLM request failed") from None
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     conn.commit()
