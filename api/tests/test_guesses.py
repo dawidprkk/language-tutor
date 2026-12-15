@@ -14,7 +14,7 @@ from tutor_api.lessons import get_llm_provider
 from tutor_api.main import app
 from tutor_core.gemini import GeminiError
 from tutor_core.judge import Verdict
-from tutor_core.lessons import sample_lesson
+from tutor_core.lessons import sample_lesson, sample_word
 from tutor_core.submit import GuessResult
 
 URL = "/lessons/sample/guesses"
@@ -103,11 +103,38 @@ def test_non_word_token_is_422(client: TestClient) -> None:
     assert client.post(URL, json=body, headers=auth(uuid.uuid4())).status_code == 422
 
 
-def test_no_llm_is_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def no_llm(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     app.dependency_overrides.pop(get_llm_provider)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    body = {"language": "de", "token_index": word_index(), "guess": "dog"}
-    assert client.post(URL, json=body, headers=auth(uuid.uuid4())).status_code == 503
+    saved: list[tuple] = []
+    monkeypatch.setattr("tutor_core.submit.save_guess", lambda *a: saved.append(a))
+    monkeypatch.setattr("tutor_core.submit.get_profile", lambda *a: MagicMock(native_language="en"))
+    return saved
+
+
+def test_no_llm_is_503_and_saves_nothing(
+    client: TestClient, conn: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saved = no_llm(monkeypatch)
+    body = {"language": "de", "token_index": word_index(), "guess": "definitely wrong"}
+    r = client.post(URL, json=body, headers=auth(uuid.uuid4()))
+    assert r.status_code == 503
+    assert r.json()["detail"] == "No LLM is configured"
+    assert saved == []
+    conn.commit.assert_not_called()
+
+
+def test_exact_match_works_without_llm(
+    client: TestClient, conn: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saved = no_llm(monkeypatch)
+    index = word_index()
+    body = {"language": "de", "token_index": index, "guess": sample_word("de", index).translation}
+    r = client.post(URL, json=body, headers=auth(uuid.uuid4()))
+    assert r.status_code == 200
+    assert r.json()["verdict"] == "right"
+    assert len(saved) == 1
+    conn.commit.assert_called_once()
 
 
 class BadReplyProvider:

@@ -52,12 +52,20 @@ def get_sample_lesson(language: str) -> LessonOut:
     )
 
 
+class LazyProvider:
+    """Builds the real provider on first use, so exact matches need no LLM."""
+
+    def complete(self, prompt: str) -> str:
+        try:
+            provider = provider_from_env()
+        except GeminiError:
+            raise HTTPException(status_code=503, detail="No LLM is configured") from None
+        return provider.complete(prompt)
+
+
 def get_llm_provider() -> LLMProvider:
-    """The LLM provider built from the environment. Tests override this."""
-    try:
-        return provider_from_env()
-    except GeminiError:
-        raise HTTPException(status_code=503, detail="No LLM is configured") from None
+    """The LLM provider. It reads the environment only when a call is made."""
+    return LazyProvider()
 
 
 class GuessIn(BaseModel):
