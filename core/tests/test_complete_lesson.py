@@ -74,11 +74,7 @@ def test_records_session_and_exposures(conn):
     ).fetchone()[0]
     assert count == len(distinct)
 
-    other = next(x for x in distinct if x != unknown_lemma)
-    struggled = get_word_state(conn, uid, "de", unknown_lemma)
-    normal = get_word_state(conn, uid, "de", other)
-    assert struggled is not None and normal is not None
-    assert struggled.due_session <= normal.due_session
+    assert get_word_state(conn, uid, "de", unknown_lemma) is not None
 
 
 @needs_db
@@ -86,3 +82,23 @@ def test_second_lesson_gets_next_session_number(conn):
     uid = _make_user(conn)
     complete_sample_lesson(conn, uid, "de", [])
     assert complete_sample_lesson(conn, uid, "de", []).session_number == 2
+
+
+@needs_db
+def test_unknown_word_comes_back_sooner_than_known_word(conn):
+    uid = _make_user(conn)
+    tokens = sample_lesson("de").tokens
+    unknown_index = _word_indexes()[0]
+    unknown_lemma = tokens[unknown_index].lemma
+    other = next(t.lemma for t in tokens if t.is_word and t.lemma != unknown_lemma)
+
+    # The first review of a new word gives the same state for both outcomes,
+    # so the difference only shows from the second lesson on.
+    complete_sample_lesson(conn, uid, "de", [])
+    complete_sample_lesson(conn, uid, "de", [unknown_index])
+
+    struggled = get_word_state(conn, uid, "de", unknown_lemma)
+    normal = get_word_state(conn, uid, "de", other)
+    assert struggled is not None and normal is not None
+    assert struggled.stability < normal.stability
+    assert struggled.due_session <= normal.due_session
