@@ -51,6 +51,7 @@ A task is done only when every check for the folders you touched passes. CI (`.g
 - The schema lives in `supabase/migrations/` as plain SQL. Create a file with `npx supabase migration new <name>` (name pattern `<timestamp>_<name>.sql`). Never edit a migration that is already on `main`; add a new one.
 - Start the local database with `npx supabase db start` (needs Docker). It applies all migrations. Connection: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
 - CI starts the same database before `pytest` and sets `DATABASE_URL`. Tests that need the database should skip when `DATABASE_URL` is not set, so local runs without Docker still pass.
+- If the only thing you could not run is the database tests, open a normal PR, not a draft, and say so in the PR body. CI runs them against a real database, and the PR can't merge if they fail.
 - The database is Supabase Postgres: `auth.users`, `auth.uid()` and the `anon` / `authenticated` roles exist. Reference users with `auth.users(id)`. Enable RLS on every new table and write its policies in the same migration.
 
 ## Known pitfalls
