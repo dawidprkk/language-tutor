@@ -2,6 +2,10 @@
 
 Run locally from the repo root:
     TUTOR_LANGUAGE=pl TUTOR_LEVEL=A1 uv run python -m tutor_agent.main console
+
+For the "Start talking" button on the lesson page, let it wait for students:
+    uv run python -m tutor_agent.main dev
+Don't use `start` locally: it refuses talks when the computer is busy.
 """
 
 import asyncio
@@ -39,7 +43,9 @@ GOODBYE_SECONDS = 15
 
 logger = logging.getLogger("tutor_agent")
 
-server = AgentServer()
+# One tutor process waits ready, so it joins in about a second. Without it, `dev` mode
+# starts the process when the student calls. A busy laptop can need over 10 s for that.
+server = AgentServer(num_idle_processes=1, initialize_process_timeout=30)
 
 
 def read_brief(metadata: str) -> TalkBrief:
