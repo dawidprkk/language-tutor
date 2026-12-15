@@ -6,6 +6,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { ApiLesson } from "@tutor/shared";
 import { getAuthedApi } from "../../../lib/api-client";
 import {
+  FINISH_ERROR_MESSAGE,
+  canFinish,
+  finishFailed,
+  finishSaved,
+  idleFinish,
+  savedMessage,
+  startFinish,
+  type FinishState,
+} from "../../../lib/finish-lesson";
+import {
   GUESS_ERROR_MESSAGE,
   canSubmit,
   failSubmit,
@@ -28,8 +38,9 @@ export function LessonView() {
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<GuessPanel>(idlePanel);
   const [guess, setGuess] = useState("");
-  // Token indexes a guess was submitted for; the "Finish lesson" task will send them.
-  const [, setSubmitted] = useState<number[]>([]);
+  // Token indexes a guess was submitted for; "Finish lesson" sends them all.
+  const [submitted, setSubmitted] = useState<number[]>([]);
+  const [finish, setFinish] = useState<FinishState>(idleFinish);
   const marked = markedIndex(panel);
 
   useEffect(() => {
@@ -63,6 +74,20 @@ export function LessonView() {
       setPanel((p) => finishSubmit(p, index, result));
     } catch {
       setPanel((p) => failSubmit(p, index));
+    }
+  }
+
+  async function finishLesson() {
+    if (!canFinish(finish)) return;
+    setFinish(startFinish(finish));
+    try {
+      const result = await getAuthedApi().completeSampleLesson({
+        language,
+        unknown_token_indexes: submitted,
+      });
+      setFinish((f) => finishSaved(f, result));
+    } catch {
+      setFinish((f) => finishFailed(f));
     }
   }
 
@@ -101,6 +126,30 @@ export function LessonView() {
                 </span>
               ))}
             </p>
+            <div className="mt-8" aria-live="polite">
+              {finish.status === "done" ? (
+                <p>
+                  {savedMessage(finish.result)}.{" "}
+                  <Link href="/insights" className="link-quiet">
+                    See your insights
+                  </Link>
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={finishLesson}
+                  disabled={!canFinish(finish)}
+                >
+                  {finish.status === "saving" ? "Saving…" : "Finish lesson"}
+                </button>
+              )}
+              {finish.status === "error" && (
+                <p role="alert" className="mt-2 text-sm text-danger">
+                  {FINISH_ERROR_MESSAGE}
+                </p>
+              )}
+            </div>
             <TalkPanel language={language} />
           </>
         )}
