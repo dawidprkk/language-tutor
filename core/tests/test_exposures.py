@@ -37,6 +37,11 @@ def test_guess_bonus():
     assert exposure_weight(ExposureType.GUESSED, correct=None) == 2.0
 
 
+def test_guess_bonus_with_plain_string():
+    assert exposure_weight("guessed", correct=True) == 3.0
+    assert exposure_weight("guessed") == 2.0
+
+
 def test_correct_ignored_for_other_types():
     assert exposure_weight(ExposureType.QUIZ, correct=True) == 2.0
 

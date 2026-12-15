@@ -32,6 +32,7 @@ _WEIGHTS: dict[ExposureType, float] = {
 
 def exposure_weight(type: ExposureType, correct: bool | None = None) -> float:
     """Weight of one exposure. A correct guess counts more than a wrong one."""
-    if type is ExposureType.GUESSED and correct:
+    type = ExposureType(type)
+    if type == ExposureType.GUESSED and correct:
         return GUESSED_CORRECT_WEIGHT
-    return _WEIGHTS[ExposureType(type)]
+    return _WEIGHTS[type]
