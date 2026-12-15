@@ -122,6 +122,41 @@ describe("createApiClient", () => {
     expect((err as ApiError).status).toBe(422);
   });
 
+  it("completeSampleLesson POSTs the body with auth", async () => {
+    const f = fakeFetch(200, { session_number: 1, words_seen: 2 });
+    const client = createApiClient({
+      baseUrl: "http://api.test",
+      fetch: f,
+      getAccessToken: async () => "tok",
+    });
+    const data = { language: "es", unknown_token_indexes: [1, 2] };
+    await expect(client.completeSampleLesson(data)).resolves.toEqual({
+      session_number: 1,
+      words_seen: 2,
+    });
+    expect(f.mock.calls[0][0]).toBe("http://api.test/lessons/sample/complete");
+    expect(f.mock.calls[0][1]?.method).toBe("POST");
+    expect(f.mock.calls[0][1]?.body).toBe(JSON.stringify(data));
+    expect(headersOf(f)["Content-Type"]).toBe("application/json");
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("getWords encodes query params and omits a missing filter", async () => {
+    const f = fakeFetch(200, []);
+    const client = createApiClient({
+      baseUrl: "http://api.test",
+      fetch: f,
+      getAccessToken: async () => "tok",
+    });
+    await client.getWords("es");
+    expect(f.mock.calls[0][0]).toBe("http://api.test/me/words?language=es");
+    expect(f.mock.calls[0][1]?.method).toBe("GET");
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+    const f2 = fakeFetch(200, []);
+    await createApiClient({ baseUrl: "http://api.test", fetch: f2 }).getWords("p t", "a&b");
+    expect(f2.mock.calls[0][0]).toBe("http://api.test/me/words?language=p%20t&filter=a%26b");
+  });
+
   it("surfaces 401 as ApiError with status 401", async () => {
     const client = createApiClient({ baseUrl: "http://api.test", fetch: fakeFetch(401, {}) });
     const err = await client.getProfile().catch((e: unknown) => e);
