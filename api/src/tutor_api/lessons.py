@@ -11,7 +11,7 @@ from tutor_api.auth import User, current_user
 from tutor_api.db import get_db
 from tutor_core.gemini import GeminiError, provider_from_env
 from tutor_core.judge import JudgeError
-from tutor_core.lessons import sample_lesson
+from tutor_core.lessons import complete_sample_lesson, sample_lesson
 from tutor_core.llm import LLMProvider
 from tutor_core.submit import submit_sample_guess
 
@@ -108,3 +108,30 @@ def post_sample_guess(
         verdict=result.verdict.value,
         explanation=result.explanation,
     )
+
+
+class CompleteIn(BaseModel):
+    language: str
+    unknown_token_indexes: list[int]
+
+
+class CompleteOut(BaseModel):
+    session_number: int
+    words_seen: int
+
+
+@router.post("/sample/complete")
+def post_sample_complete(
+    body: CompleteIn,
+    user: Annotated[User, Depends(current_user)],
+    conn: Annotated[psycopg.Connection, Depends(get_db)],
+) -> CompleteOut:
+    """Record a finished sample lesson and the words the student did not know."""
+    try:
+        result = complete_sample_lesson(
+            conn, UUID(user.id), body.language, body.unknown_token_indexes
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    conn.commit()
+    return CompleteOut(session_number=result.session_number, words_seen=result.words_seen)

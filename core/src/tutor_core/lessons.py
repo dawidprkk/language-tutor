@@ -1,10 +1,18 @@
 """Lessons: a story split into tokens the web app can render as clickable words."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
+from uuid import UUID
 
+import psycopg
+
+from tutor_core.exposures import ExposureType
 from tutor_core.lemmas import Token, lemmatize
 from tutor_core.levels import Level
+from tutor_core.scheduler import Outcome
+from tutor_core.sessions import end_session, start_session
 from tutor_core.stories import get_story
+from tutor_core.word_state import ExposureItem, record_exposures
 
 
 @dataclass(frozen=True)
@@ -78,3 +86,46 @@ def sample_word(language_code: str, token_index: int) -> WordInfo:
         translation=get_story(language_code).translate(token.lemma),
         context=context,
     )
+
+
+@dataclass(frozen=True)
+class LessonCompletion:
+    session_number: int
+    words_seen: int
+
+
+def complete_sample_lesson(
+    conn: psycopg.Connection,
+    user_id: UUID,
+    language: str,
+    unknown_token_indexes: Iterable[int],
+) -> LessonCompletion:
+    """Record a finished sample lesson: a lesson session and a `seen` exposure per word lemma.
+
+    Lemmas at the marked token indexes get the outcome `struggled`, the others `normal`.
+    Raises ValueError for an invalid language or a token index that is out of range
+    or not a word. The caller owns the transaction: this function does not commit.
+    """
+    lesson = sample_lesson(language)
+    tokens = lesson.tokens
+    unknown: set[str] = set()
+    for index in unknown_token_indexes:
+        if not 0 <= index < len(tokens):
+            raise ValueError(f"Token index out of range: {index}")
+        if not tokens[index].is_word:
+            raise ValueError(f"Token {index} is not a word: {tokens[index].text!r}")
+        unknown.add(tokens[index].lemma)
+
+    lemmas = list(dict.fromkeys(t.lemma for t in tokens if t.is_word))
+    items = [
+        ExposureItem(
+            lemma,
+            ExposureType.SEEN,
+            outcome=Outcome.STRUGGLED if lemma in unknown else Outcome.NORMAL,
+        )
+        for lemma in lemmas
+    ]
+    session = start_session(conn, user_id, language, "lesson", lesson.story_id)
+    record_exposures(conn, user_id, session.id, language, items)
+    end_session(conn, user_id, session.id)
+    return LessonCompletion(session_number=session.number, words_seen=len(items))

@@ -1,6 +1,45 @@
 {
   "components": {
     "schemas": {
+      "CompleteIn": {
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "unknown_token_indexes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Unknown Token Indexes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "language",
+          "unknown_token_indexes"
+        ],
+        "title": "CompleteIn",
+        "type": "object"
+      },
+      "CompleteOut": {
+        "properties": {
+          "session_number": {
+            "title": "Session Number",
+            "type": "integer"
+          },
+          "words_seen": {
+            "title": "Words Seen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_number",
+          "words_seen"
+        ],
+        "title": "CompleteOut",
+        "type": "object"
+      },
       "EnrollmentIn": {
         "properties": {
           "level": {
@@ -418,6 +457,53 @@
           }
         },
         "summary": "Get Sample Lesson",
+        "tags": [
+          "lessons"
+        ]
+      }
+    },
+    "/lessons/sample/complete": {
+      "post": {
+        "description": "Record a finished sample lesson and the words the student did not know.",
+        "operationId": "post_sample_complete_lessons_sample_complete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompleteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Sample Complete",
         "tags": [
           "lessons"
         ]
