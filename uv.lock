@@ -2859,6 +2859,7 @@ version = "0.1.0"
 source = { editable = "api" }
 dependencies = [
     { name = "fastapi" },
+    { name = "livekit-api" },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "tutor-core" },
     { name = "uvicorn" },
@@ -2867,6 +2868,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.120" },
+    { name = "livekit-api", specifier = ">=2.0" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
     { name = "tutor-core", editable = "core" },
     { name = "uvicorn", specifier = ">=0.38" },

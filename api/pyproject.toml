@@ -9,6 +9,7 @@ dependencies = [
     "uvicorn>=0.38",
     "tutor-core",
     "pyjwt[crypto]>=2.15.1",
+    "livekit-api>=2.0",
 ]
 
 [build-system]

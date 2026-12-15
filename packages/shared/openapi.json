@@ -203,6 +203,42 @@
         "title": "ProfileOut",
         "type": "object"
       },
+      "TalkIn": {
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "title": "TalkIn",
+        "type": "object"
+      },
+      "TalkOut": {
+        "properties": {
+          "limit_seconds": {
+            "title": "Limit Seconds",
+            "type": "integer"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "token",
+          "limit_seconds"
+        ],
+        "title": "TalkOut",
+        "type": "object"
+      },
       "TokenOut": {
         "properties": {
           "is_word": {
@@ -431,6 +467,53 @@
         "summary": "Post Sample Guess",
         "tags": [
           "lessons"
+        ]
+      }
+    },
+    "/lessons/sample/talk": {
+      "post": {
+        "description": "Start a voice talk about the sample lesson, at the student's level.",
+        "operationId": "post_sample_talk_lessons_sample_talk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TalkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Sample Talk",
+        "tags": [
+          "talks"
         ]
       }
     },
