@@ -11,22 +11,25 @@ import {
   failSubmit,
   finishSubmit,
   idlePanel,
-  selectWord,
+  markedIndex,
+  rememberSubmitted,
   startSubmit,
+  toggleWord,
   verdictLabel,
   type GuessPanel,
 } from "../../../lib/guess-panel";
-import { toggleMark } from "../../../lib/marks";
 import { getSupabase } from "../../../lib/supabase";
 
 export function LessonView() {
   const router = useRouter();
   const { language } = useParams<{ language: string }>();
   const [lesson, setLesson] = useState<ApiLesson | null>(null);
-  const [marks, setMarks] = useState<ReadonlySet<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<GuessPanel>(idlePanel);
   const [guess, setGuess] = useState("");
+  // Token indexes a guess was submitted for; the "Finish lesson" task will send them.
+  const [, setSubmitted] = useState<number[]>([]);
+  const marked = markedIndex(panel);
 
   useEffect(() => {
     (async () => {
@@ -44,15 +47,15 @@ export function LessonView() {
   }, [language, router]);
 
   function pickWord(index: number) {
-    setMarks((m) => (m.has(index) ? m : toggleMark(m, index)));
     setGuess("");
-    setPanel(selectWord(index));
+    setPanel((p) => toggleWord(p, index));
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (panel.status === "idle" || !canSubmit(guess, panel)) return;
     const index = panel.index;
+    setSubmitted((s) => rememberSubmitted(s, index));
     setPanel(startSubmit(panel));
     try {
       const result = await getAuthedApi().submitGuess({ language, token_index: index, guess: guess.trim() });
@@ -84,7 +87,7 @@ export function LessonView() {
                   {t.is_word ? (
                     <button
                       type="button"
-                      aria-pressed={marks.has(i)}
+                      aria-pressed={marked === i}
                       onClick={() => pickWord(i)}
                       className="word"
                     >

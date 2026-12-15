@@ -5,8 +5,11 @@ import {
   failSubmit,
   finishSubmit,
   idlePanel,
+  markedIndex,
+  rememberSubmitted,
   selectWord,
   startSubmit,
+  toggleWord,
   verdictLabel,
 } from "./guess-panel";
 
@@ -61,5 +64,27 @@ describe("guess panel", () => {
     expect(verdictLabel("close")).toBe("Close");
     expect(verdictLabel("wrong")).toBe("Not quite");
     expect(verdictLabel("???")).toBe("Not quite");
+  });
+});
+
+describe("single mark", () => {
+  it("marks one word and switches to another", () => {
+    const p = toggleWord(toggleWord(idlePanel, 1), 4);
+    expect(p).toEqual(selectWord(4));
+    expect(markedIndex(p)).toBe(4);
+  });
+  it("clicking the marked word unmarks it", () => {
+    expect(toggleWord(selectWord(3), 3)).toEqual(idlePanel);
+    expect(markedIndex(idlePanel)).toBeNull();
+  });
+  it("ignores a reply after unmarking or changing the word", () => {
+    const loading = startSubmit(selectWord(2));
+    expect(finishSubmit(toggleWord(loading, 2), 2, result)).toEqual(idlePanel);
+    expect(finishSubmit(toggleWord(loading, 7), 2, result)).toEqual(selectWord(7));
+    expect(failSubmit(idlePanel, 2)).toEqual(idlePanel);
+  });
+  it("remembers submitted indexes once", () => {
+    expect(rememberSubmitted(rememberSubmitted([], 2), 2)).toEqual([2]);
+    expect(rememberSubmitted([2], 5)).toEqual([2, 5]);
   });
 });
