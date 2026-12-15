@@ -1,9 +1,10 @@
-"""LiveKit voice agent: the tutor you can talk to.
+"""LiveKit voice agent: the tutor you can talk to about the story.
 
 Run locally from the repo root:
     TUTOR_LANGUAGE=pl TUTOR_LEVEL=A1 uv run python -m tutor_agent.main console
 """
 
+import asyncio
 import logging
 import os
 
@@ -17,29 +18,53 @@ from livekit.agents import (
     TurnHandlingOptions,
     cli,
     inference,
+    room_io,
 )
 from livekit.plugins import silero
 
 from tutor_agent.latency import ReplyDelays
 from tutor_agent.prompts import build_system_prompt
 from tutor_agent.voice import LLM_MODEL, STT_MODEL, TTS_MODEL, voice_for
-from tutor_core.languages import Language, find_language
-from tutor_core.levels import Level
+from tutor_core.languages import Language
+from tutor_core.talks import (
+    TALK_AGENT_NAME,
+    TALK_LIMIT_SECONDS,
+    TalkBrief,
+    make_brief,
+    parse_brief,
+)
 
-AGENT_NAME = "tutor"
+# The talk ends after this even if the goodbye fails or hangs.
+GOODBYE_SECONDS = 15
 
 logger = logging.getLogger("tutor_agent")
 
 server = AgentServer()
 
 
-def settings_from_env() -> tuple[Language, Level]:
-    """Language and level for a local session. The lesson page will send them later."""
-    code = os.environ.get("TUTOR_LANGUAGE", "en")
-    language = find_language(code)
-    if language is None:
-        raise ValueError(f"unknown TUTOR_LANGUAGE {code!r}")
-    return language, Level(os.environ.get("TUTOR_LEVEL", "A1").upper())
+def read_brief(metadata: str) -> TalkBrief:
+    """The API sends the brief with the job. A local session reads the environment."""
+    if metadata:
+        return parse_brief(metadata)
+    return make_brief(
+        os.environ.get("TUTOR_LANGUAGE", "en"),
+        os.environ.get("TUTOR_LEVEL", "A1"),
+    )
+
+
+async def end_after(session: AgentSession, seconds: float) -> None:
+    """End the talk when its time is up. The tutor says goodbye first."""
+    await asyncio.sleep(seconds)
+    try:
+        async with asyncio.timeout(GOODBYE_SECONDS):
+            await session.interrupt(force=True)
+            await session.generate_reply(
+                instructions="The time is up. Say goodbye in one short sentence. Ask nothing.",
+                allow_interruptions=False,
+            )
+    except Exception:
+        logger.exception("no goodbye, ending the talk anyway")
+    session.shutdown()
 
 
 def build_session(language: Language) -> AgentSession:
@@ -56,10 +81,10 @@ def build_session(language: Language) -> AgentSession:
     )
 
 
-@server.rtc_session(agent_name=AGENT_NAME)
+@server.rtc_session(agent_name=TALK_AGENT_NAME)
 async def tutor_session(ctx: JobContext) -> None:
-    language, level = settings_from_env()
-    session = build_session(language)
+    brief = read_brief(ctx.job.metadata)
+    session = build_session(brief.language)
     delays = ReplyDelays()
 
     @session.on("conversation_item_added")
@@ -68,10 +93,18 @@ async def tutor_session(ctx: JobContext) -> None:
             delays.add(event.item.metrics.get("e2e_latency"))
             logger.info(delays.summary())
 
+    prompt = build_system_prompt(brief.language.name, brief.level, brief.story)
     await session.start(
-        room=ctx.room, agent=Agent(instructions=build_system_prompt(language.name, level))
+        room=ctx.room,
+        agent=Agent(instructions=prompt),
+        # Closing the room also disconnects the student, so nothing keeps running.
+        room_options=room_io.RoomOptions(delete_room_on_close=True),
     )
-    await session.generate_reply(instructions="Greet the student and ask one easy question.")
+    timer = asyncio.create_task(end_after(session, TALK_LIMIT_SECONDS))
+    session.on("close", lambda _event: timer.cancel())
+    await session.generate_reply(
+        instructions="Greet the student and ask one easy question about the story."
+    )
 
 
 if __name__ == "__main__":

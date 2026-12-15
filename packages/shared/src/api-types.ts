@@ -81,6 +81,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lessons/sample/talk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Sample Talk
+         * @description Start a voice talk about the sample lesson, at the student's level.
+         */
+        post: operations["post_sample_talk_lessons_sample_talk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -232,6 +252,20 @@ export interface components {
             /** Native Language */
             native_language: string | null;
         };
+        /** TalkIn */
+        TalkIn: {
+            /** Language */
+            language: string;
+        };
+        /** TalkOut */
+        TalkOut: {
+            /** Limit Seconds */
+            limit_seconds: number;
+            /** Token */
+            token: string;
+            /** Url */
+            url: string;
+        };
         /** TokenOut */
         TokenOut: {
             /** Is Word */
@@ -363,6 +397,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sample_talk_lessons_sample_talk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TalkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TalkOut"];
                 };
             };
             /** @description Validation Error */

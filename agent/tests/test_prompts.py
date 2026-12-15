@@ -1,6 +1,7 @@
 import pytest
 
 from tutor_agent.prompts import Level, build_system_prompt
+from tutor_core.stories import get_story
 
 
 def test_prompt_mentions_language_and_level():
@@ -31,3 +32,9 @@ def test_prompt_asks_for_plain_spoken_text():
 
 def test_prompt_does_not_echo_correct_sentences():
     assert "already correct, do not repeat it" in build_system_prompt("Polish", Level.A1)
+
+
+def test_prompt_includes_the_story_the_student_read():
+    story = get_story("pl")
+    prompt = build_system_prompt("Polish", Level.A1, story)
+    assert story.title in prompt and story.body in prompt

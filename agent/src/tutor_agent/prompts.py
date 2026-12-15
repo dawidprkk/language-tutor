@@ -1,6 +1,7 @@
 """System prompts for the tutor voice agent."""
 
 from tutor_core.levels import Level
+from tutor_core.stories import Story
 
 _LEVEL_STYLE = {
     Level.A0: "Use single words and very short phrases. Speak very slowly. Say things twice.",
@@ -12,10 +13,17 @@ _LEVEL_STYLE = {
 }
 
 
-def build_system_prompt(language: str, level: Level) -> str:
+def build_system_prompt(language: str, level: Level, story: Story | None = None) -> str:
     """Return the system prompt for one tutoring session."""
     if not language.strip():
         raise ValueError("language must not be empty")
+    about_story = (
+        f' The student has just read this story, "{story.title}": "{story.body}" '
+        "Talk about it: ask one simple question at a time about what happened, "
+        "then let the student connect it to their own life."
+        if story
+        else ""
+    )
     return (
         f"You are a friendly {language} tutor in a voice conversation. "
         f"The student's level is {level.value}. {_LEVEL_STYLE[level]} "
@@ -27,4 +35,4 @@ def build_system_prompt(language: str, level: Level) -> str:
         "instead of correcting it. Keep each reply under three sentences. "
         "Your reply is spoken aloud: write plain sentences only, with no markdown, lists, emojis "
         "or notes in brackets."
-    )
+    ) + about_story
