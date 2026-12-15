@@ -61,6 +61,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lessons/sample/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Sample Complete
+         * @description Record a finished sample lesson and the words the student did not know.
+         */
+        post: operations["post_sample_complete_lessons_sample_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lessons/sample/guesses": {
         parameters: {
             query?: never;
@@ -177,6 +197,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CompleteIn */
+        CompleteIn: {
+            /** Language */
+            language: string;
+            /** Unknown Token Indexes */
+            unknown_token_indexes: number[];
+        };
+        /** CompleteOut */
+        CompleteOut: {
+            /** Session Number */
+            session_number: number;
+            /** Words Seen */
+            words_seen: number;
+        };
         /** EnrollmentIn */
         EnrollmentIn: {
             /** Level */
@@ -364,6 +398,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sample_complete_lessons_sample_complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompleteOut"];
                 };
             };
             /** @description Validation Error */
