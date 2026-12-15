@@ -57,14 +57,17 @@ def _nlp(language: str) -> "Language":
 
 
 def _lemma(text: str, lemma: str, language: str) -> str:
-    """One-word lemma: map pt-BR contractions, else fall back to the lowercase text."""
+    """One-word lemma: map pt-BR contractions, else fall back to the lowercase text.
+
+    Only lemmas with a space are touched, so non-contractions ("nos" = us) keep spaCy's lemma.
+    """
+    if " " not in lemma.strip():
+        return lemma
     if language == "pt-BR":
         mapped = _PT_CONTRACTIONS.get(text.lower())
         if mapped:
             return mapped
-    if " " in lemma.strip():
-        return text.lower()
-    return lemma
+    return text.lower()
 
 
 def lemmatize(text: str, language: str) -> list[Token]:

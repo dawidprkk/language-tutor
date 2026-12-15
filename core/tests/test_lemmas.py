@@ -91,6 +91,12 @@ def test_portuguese_contractions_have_one_word_lemma(text, lemma):
     assert _lemma(text, "pt-BR") == lemma
 
 
+def test_portuguese_pronoun_nos_is_not_a_contraction():
+    lemma = next(t.lemma for t in lemmatize("Ele nos viu", "pt-BR") if t.text == "nos")
+    assert lemma != "no"
+    assert " " not in lemma
+
+
 def test_multi_word_lemma_falls_back_to_lowercase_text(monkeypatch):
     from tutor_core import lemmas
 
