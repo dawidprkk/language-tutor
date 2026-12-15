@@ -1,53 +1,103 @@
 # Language Tutor
 
-Speak with an AI language tutor. It corrects you as you talk, remembers your mistakes, and brings weak words back at the right time.
+An AI language tutor you can talk to. Have a spoken conversation at your level, or read a short story and guess the words you don't know.
 
-This project is built mostly by AI agents, using [agent-pipeline](https://github.com/dawidprkk/agent-pipeline). I write the issues and review the PRs. The agents plan, write code and tests, and review each other's work.
+## What works today
 
-## Status
+**Voice tutor (terminal)**
+- Talk with the tutor in real time, at a level from A0 to C1. It is built on [LiveKit Agents](https://docs.livekit.io/agents/).
+- Each language has its own voice and turn detection. Polish ends a turn on silence, because the LiveKit turn detector does not support Polish.
+- Every session logs its reply delay: from your last word to the tutor's first sound.
 
-Early. The web app and agent are scaffolds with tests and CI. Features arrive one issue at a time.
+**Reading lesson (web)**
+- Log in with an email link, then pick your native language, target language and level.
+- Read a short beginner story and mark a word you don't know.
+- Guess what it means. An LLM checks the guess and explains the word.
 
-## Planned stack
+Languages: English, German, Spanish, Brazilian Portuguese and Polish.
+
+**Known limits**
+- The voice tutor runs in the terminal only. It is not in the web app yet.
+- Live conversations have been tested in English only. The first two reply delays were 1.1 s and 0.9 s.
+- Speech to text can mishear a learner, so the tutor may correct a mistake they did not make.
+- There is one built-in beginner story per language.
+
+## How it is built
 
 | Part | Tool |
 |---|---|
 | Real-time voice | [LiveKit Agents](https://docs.livekit.io/agents/) |
-| Voice output | [ElevenLabs](https://elevenlabs.io) |
-| Speech to text | [Deepgram](https://deepgram.com) |
-| Brain | Claude (Haiku for fast replies, Sonnet for feedback) |
-| Data and auth | [Supabase](https://supabase.com) |
-| Web | Next.js on [Vercel](https://vercel.com) |
-| Spaced repetition | FSRS |
+| Voice models | Deepgram (speech to text), Gemma (LLM) and Gradium (text to speech), all through LiveKit Inference |
+| Guess checking | Gemini |
+| API and shared logic | Python, FastAPI |
+| Web | Next.js, TypeScript, Tailwind |
+| Data and login | [Supabase](https://supabase.com) (Postgres with row level security) |
+
+```
+web/    the screens
+api/    FastAPI backend, thin
+agent/  LiveKit voice agent, thin
+core/   the business logic, shared by api/ and agent/
+```
+
+The web client's types are generated from the API's OpenAPI schema.
 
 ## Roadmap
 
-- [x] Scaffold: web + agent, tests, CI, agent pipeline
-- [ ] Text chat with corrections
-- [ ] Voice session (LiveKit + ElevenLabs + Deepgram)
-- [ ] Mistake memory per student
-- [ ] Spaced repetition for weak words
+- [x] Login, onboarding and levels
+- [x] Story lesson with word guesses and explanations
+- [x] Voice tutor in the terminal
+- [ ] Voice tutor in the web app
+- [ ] Remember the words each student has met, and bring weak ones back
+- [ ] Remember each student's mistakes
 - [ ] Role-play scenarios (ordering coffee, job interview)
 - [ ] Pronunciation scoring
 
 ## Run locally
 
-```bash
-cp .env.example .env      # fill in keys when a feature needs them
+### Talk to the tutor
 
-cd web && npm ci && npm run dev                      # http://localhost:3000
-uv sync --all-packages && uv run pytest -q           # Python: agent, core, api
-uv run uvicorn tutor_api.main:app --reload           # API on http://localhost:8000
-uv run python -m tutor_api.export_openapi            # 1. refresh packages/shared/openapi.json after API changes
+You need a [LiveKit Cloud](https://cloud.livekit.io) project. No other account is needed.
+
+```bash
+cp .env.example .env      # fill in LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET
+uv sync --all-packages
+TUTOR_LANGUAGE=en TUTOR_LEVEL=B1 uv run python -m tutor_agent.main console
+```
+
+### Web app and API
+
+These need a Supabase project. `.env.example` explains each setting. The API reads `.env`. The web app reads `web/.env.local`, so put the `NEXT_PUBLIC_` settings there.
+
+```bash
+uv run uvicorn tutor_api.main:app --reload --env-file .env   # API on http://localhost:8000
+(cd web && npm ci && npm run dev)                            # in a second terminal: http://localhost:3000
+```
+
+### Tests
+
+```bash
+uv run pytest -q                                     # Python: agent, core, api
+(cd web && npm test)
+```
+
+### After an API change
+
+```bash
+uv run python -m tutor_api.export_openapi            # 1. refresh packages/shared/openapi.json
 (cd web && npm run gen:api)                          # 2. regenerate packages/shared/src/api-types.ts from it
 ```
 
 ## How work happens here
 
-1. I open an issue with the **Agent task** template.
-2. Label `agent:plan`: the planner agent posts a plan. Label `agent:build`: the builder agent opens a PR.
-3. CI runs, and the reviewer agent comments.
-4. I review. I can ask for changes with `@claude ...`, then I merge.
+Most of the code is written by AI agents, through my other project, [agent-pipeline](https://github.com/dawidprkk/agent-pipeline).
+
+1. I write the product spec. A roadmap agent proposes the next issues, and I approve the plan.
+2. A builder agent takes an issue and opens a PR with code and tests.
+3. CI runs, and a reviewer agent checks the PR. A fixer agent handles the findings.
+4. A script with fixed rules merges the PR when every check passes. Risky changes wait for me.
+
+Some parts I build outside the pipeline, such as the first version of the voice agent.
 
 ## License
 
