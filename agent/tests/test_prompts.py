@@ -23,3 +23,11 @@ def test_a0_prompt_has_its_own_style():
     prompt = build_system_prompt("Polish", Level.A0)
     assert "A0" in prompt
     assert "single words" in prompt
+
+
+def test_prompt_asks_for_plain_spoken_text():
+    assert "no markdown" in build_system_prompt("Polish", Level.A1)
+
+
+def test_prompt_does_not_echo_correct_sentences():
+    assert "already correct, do not repeat it" in build_system_prompt("Polish", Level.A1)
