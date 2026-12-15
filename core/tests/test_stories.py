@@ -51,6 +51,12 @@ def test_translations_cover_every_word_lemma(lang):
     assert not missing
 
 
+@pytest.mark.parametrize("lang", LANGUAGES, ids=lambda lang: lang.code)
+def test_story_lemmas_have_no_spaces(lang):
+    story = get_story(lang.code)
+    assert not [t.lemma for t in lemmatize(story.body, lang.code) if t.is_word and " " in t.lemma]
+
+
 def test_translate_is_case_insensitive():
     story = get_story("de")
     assert story.translate("hund") == "dog"

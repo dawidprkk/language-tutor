@@ -63,6 +63,63 @@ def test_contraction_pieces_are_words():
     assert "be" in lemmas
 
 
+@pytest.mark.parametrize(
+    ("text", "lemma"),
+    [
+        ("ao", "ao"),
+        ("às", "ao"),
+        ("à", "ao"),
+        ("do", "do"),
+        ("da", "do"),
+        ("no", "no"),
+        ("na", "no"),
+        ("nas", "no"),
+        ("pela", "pelo"),
+        ("pelos", "pelo"),
+        ("dele", "dele"),
+        ("dela", "dele"),
+        ("nesse", "nesse"),
+        ("naquele", "naquele"),
+        ("num", "num"),
+        ("deste", "deste"),
+        ("desse", "desse"),
+        ("daquele", "daquele"),
+        ("neste", "neste"),
+    ],
+)
+def test_portuguese_contractions_have_one_word_lemma(text, lemma):
+    assert _lemma(text, "pt-BR") == lemma
+
+
+def test_portuguese_pronoun_nos_is_not_a_contraction():
+    lemma = next(t.lemma for t in lemmatize("Ele nos viu", "pt-BR") if t.text == "nos")
+    assert lemma != "no"
+    assert " " not in lemma
+
+
+def test_multi_word_lemma_falls_back_to_lowercase_text(monkeypatch):
+    from tutor_core import lemmas
+
+    monkeypatch.setattr(lemmas, "_PT_CONTRACTIONS", {})
+    token = lemmatize("Ao", "pt-BR")[0]
+    assert " " not in token.lemma
+    assert lemmas._lemma("Foo", "a b", "en") == "foo"
+
+
+@pytest.mark.parametrize(
+    ("text", "language"),
+    [
+        ("Vou ao mercado e falo às amigas pela rua, num dia nesse lugar.", "pt-BR"),
+        ("I don't know, it's fine", "en"),
+        ("Ich gehe zum Haus", "de"),
+        ("Voy al mercado", "es"),
+        ("Idę do domu", "pl"),
+    ],
+)
+def test_no_word_lemma_has_space(text, language):
+    assert not [t.lemma for t in lemmatize(text, language) if t.is_word and " " in t.lemma]
+
+
 def test_unknown_language_raises():
     with pytest.raises(ValueError):
         lemmatize("hello", "xx")
