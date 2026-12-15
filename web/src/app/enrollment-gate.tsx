@@ -106,9 +106,14 @@ export function EnrollmentGate({ children }: { children?: ReactNode }) {
           );
         })}
       </ul>
-      <Link href="/onboarding?add=1" className="btn-secondary self-start text-sm">
-        Add another language
-      </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/onboarding?add=1" className="btn-secondary text-sm">
+          Add another language
+        </Link>
+        <Link href="/insights" className="btn-secondary text-sm">
+          Insights
+        </Link>
+      </div>
     </section>
   );
 }
