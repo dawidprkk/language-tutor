@@ -4,8 +4,8 @@ An AI language tutor you can talk to. Have a spoken conversation at your level, 
 
 ## What works today
 
-**Voice tutor (terminal)**
-- Talk with the tutor in real time, at a level from A0 to C1. It is built on [LiveKit Agents](https://docs.livekit.io/agents/).
+**Voice tutor (web and terminal)**
+- Talk with the tutor in real time, at a level from A0 to C1. On the lesson page you talk about the story you just read, for up to 5 minutes. It is built on [LiveKit Agents](https://docs.livekit.io/agents/).
 - Each language has its own voice and turn detection. Polish ends a turn on silence, because the LiveKit turn detector does not support Polish.
 - Every session logs its reply delay: from your last word to the tutor's first sound.
 
@@ -17,8 +17,8 @@ An AI language tutor you can talk to. Have a spoken conversation at your level, 
 Languages: English, German, Spanish, Brazilian Portuguese and Polish.
 
 **Known limits**
-- The voice tutor runs in the terminal only. It is not in the web app yet.
-- Live conversations have been tested in English only. The first two reply delays were 1.1 s and 0.9 s.
+- Longer live conversations have been tested in English only. Brazilian Portuguese had one short talk in the browser. The first three reply delays were 1.1 s, 0.9 s and 0.7 s.
+- Nothing limits how many talks one student can start yet.
 - Speech to text can mishear a learner, so the tutor may correct a mistake they did not make.
 - There is one built-in beginner story per language.
 
@@ -47,7 +47,7 @@ The web client's types are generated from the API's OpenAPI schema.
 - [x] Login, onboarding and levels
 - [x] Story lesson with word guesses and explanations
 - [x] Voice tutor in the terminal
-- [ ] Voice tutor in the web app
+- [x] Voice tutor in the web app
 - [ ] Remember the words each student has met, and bring weak ones back
 - [ ] Remember each student's mistakes
 - [ ] Role-play scenarios (ordering coffee, job interview)
@@ -67,11 +67,12 @@ TUTOR_LANGUAGE=en TUTOR_LEVEL=B1 uv run python -m tutor_agent.main console
 
 ### Web app and API
 
-These need a Supabase project. `.env.example` explains each setting. The API reads `.env`. The web app reads `web/.env.local`, so put the `NEXT_PUBLIC_` settings there.
+These need a Supabase project. `.env.example` explains each setting. The API reads `.env`. The web app reads `web/.env.local`, so put the `NEXT_PUBLIC_` settings there. Run each command in its own terminal.
 
 ```bash
 uv run uvicorn tutor_api.main:app --reload --env-file .env   # API on http://localhost:8000
-(cd web && npm ci && npm run dev)                            # in a second terminal: http://localhost:3000
+uv run python -m tutor_agent.main dev                        # voice tutor for the lesson page (needs the LiveKit settings)
+(cd web && npm ci && npm run dev)                            # http://localhost:3000
 ```
 
 ### Tests

@@ -10,6 +10,7 @@ export type ApiLesson = components["schemas"]["LessonOut"];
 export type ApiGuess = components["schemas"]["GuessIn"];
 export type ApiGuessResult = components["schemas"]["GuessOut"];
 export type ApiToken = components["schemas"]["TokenOut"];
+export type ApiTalk = components["schemas"]["TalkOut"];
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -60,6 +61,8 @@ export function createApiClient({ baseUrl, fetch: fetchImpl, getAccessToken }: A
       request<ApiLesson>("GET", `/lessons/sample?language=${encodeURIComponent(language)}`),
     submitGuess: (data: ApiGuess): Promise<ApiGuessResult> =>
       request<ApiGuessResult>("POST", "/lessons/sample/guesses", data),
+    startTalk: (language: string): Promise<ApiTalk> =>
+      request<ApiTalk>("POST", "/lessons/sample/talk", { language }),
   };
 }
 

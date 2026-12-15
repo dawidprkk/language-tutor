@@ -128,4 +128,15 @@ describe("createApiClient", () => {
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).status).toBe(401);
   });
+
+  it("startTalk POSTs the language and returns the room to join", async () => {
+    const talk = { url: "wss://x.test", token: "t", limit_seconds: 300 };
+    const f = fakeFetch(200, talk);
+    const client = createApiClient({ baseUrl: "http://api.test", fetch: f, getAccessToken: () => "tok" });
+    await expect(client.startTalk("pl")).resolves.toEqual(talk);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/lessons/sample/talk");
+    expect(f.mock.calls[0][1]?.method).toBe("POST");
+    expect(f.mock.calls[0][1]?.body).toBe(JSON.stringify({ language: "pl" }));
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
 });

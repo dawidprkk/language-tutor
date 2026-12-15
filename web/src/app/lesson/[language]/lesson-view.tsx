@@ -19,6 +19,7 @@ import {
   type GuessPanel,
 } from "../../../lib/guess-panel";
 import { getSupabase } from "../../../lib/supabase";
+import { TalkPanel } from "./talk-panel";
 
 export function LessonView() {
   const router = useRouter();
@@ -100,6 +101,7 @@ export function LessonView() {
                 </span>
               ))}
             </p>
+            <TalkPanel language={language} />
           </>
         )}
       </section>
