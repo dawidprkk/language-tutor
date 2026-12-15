@@ -34,6 +34,21 @@ export function failSubmit(panel: GuessPanel, index: number): GuessPanel {
   return panel.status === "loading" && panel.index === index ? { status: "error", index } : panel;
 }
 
+// Clicking the marked word again unmarks it and returns the panel to idle.
+export function toggleWord(panel: GuessPanel, index: number): GuessPanel {
+  return markedIndex(panel) === index ? idlePanel : selectWord(index);
+}
+
+// The marked word is derived from the panel: none when idle.
+export function markedIndex(panel: GuessPanel): number | null {
+  return panel.status === "idle" ? null : panel.index;
+}
+
+// Remember each token index a guess was submitted for, once.
+export function rememberSubmitted(submitted: readonly number[], index: number): number[] {
+  return submitted.includes(index) ? [...submitted] : [...submitted, index];
+}
+
 export function verdictLabel(verdict: string): string {
   switch (verdict.toLowerCase()) {
     case "right":
