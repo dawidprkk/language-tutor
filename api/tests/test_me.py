@@ -95,3 +95,34 @@ def test_round_trip_and_isolation(db_client: tuple[TestClient, psycopg.Connectio
 
     assert client.get("/me/profile", headers=auth(b)).json() == {"native_language": None}
     assert client.get("/me/enrollments", headers=auth(b)).json() == []
+
+
+def test_words_requires_token(client: TestClient) -> None:
+    assert client.get("/me/words?language=de").status_code == 401
+
+
+def test_words_bad_input_is_422(client: TestClient) -> None:
+    h = auth(uuid.uuid4())
+    assert client.get("/me/words?language=de&filter=nope", headers=h).status_code == 422
+    assert client.get("/me/words?language=xx", headers=h).status_code == 422
+    assert client.get("/me/words", headers=h).status_code == 422
+
+
+@needs_db
+def test_words_endpoint(db_client: tuple[TestClient, psycopg.Connection]) -> None:
+    from tutor_core import sessions, word_state
+    from tutor_core.exposures import ExposureType
+
+    client, conn = db_client
+    a, b = make_user(conn), make_user(conn)
+    s = sessions.start_session(conn, a, "de", "lesson")
+    item = word_state.ExposureItem("Haus", ExposureType.SEEN)
+    word_state.record_exposures(conn, a, s.id, "de", [item])
+    r = client.get("/me/words?language=de", headers=auth(a))
+    assert r.status_code == 200
+    [word] = r.json()
+    assert word["lemma"] == "Haus"
+    assert word["timeline"] == [s.number]
+    assert word["status"] == "learning"
+    assert client.get("/me/words?language=de&filter=struggling", headers=auth(a)).json() == []
+    assert client.get("/me/words?language=de", headers=auth(b)).json() == []

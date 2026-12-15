@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from tutor_api.auth import User, current_user
 from tutor_api.db import get_db
-from tutor_core import profiles
+from tutor_core import profiles, words
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -80,3 +80,37 @@ def put_enrollment(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     conn.commit()
     return _enrollment_out(enrollment)
+
+
+class WordOut(BaseModel):
+    lemma: str
+    exposure_count: int
+    weighted_exposures: float
+    status: str
+    due_session: int | None
+    sessions_until_due: int | None
+    wrong_guesses: int
+    timeline: list[int]
+
+
+@router.get("/words")
+def get_words(
+    language: str, user: CurrentUser, conn: Db, filter: str | None = None
+) -> list[WordOut]:
+    try:
+        found = words.list_words(conn, UUID(user.id), language, filter)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return [
+        WordOut(
+            lemma=w.lemma,
+            exposure_count=w.exposure_count,
+            weighted_exposures=w.weighted_exposures,
+            status=w.status.value,
+            due_session=w.due_session,
+            sessions_until_due=w.sessions_until_due,
+            wrong_guesses=w.wrong_guesses,
+            timeline=w.timeline,
+        )
+        for w in found
+    ]

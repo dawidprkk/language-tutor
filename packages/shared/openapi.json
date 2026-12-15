@@ -358,6 +358,71 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WordOut": {
+        "properties": {
+          "due_session": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Session"
+          },
+          "exposure_count": {
+            "title": "Exposure Count",
+            "type": "integer"
+          },
+          "lemma": {
+            "title": "Lemma",
+            "type": "string"
+          },
+          "sessions_until_due": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessions Until Due"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "weighted_exposures": {
+            "title": "Weighted Exposures",
+            "type": "number"
+          },
+          "wrong_guesses": {
+            "title": "Wrong Guesses",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lemma",
+          "exposure_count",
+          "weighted_exposures",
+          "status",
+          "due_session",
+          "sessions_until_due",
+          "wrong_guesses",
+          "timeline"
+        ],
+        "title": "WordOut",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -779,6 +844,73 @@
           }
         ],
         "summary": "Put Profile",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/me/words": {
+      "get": {
+        "operationId": "get_words_me_words_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "title": "Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WordOut"
+                  },
+                  "title": "Response Get Words Me Words Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Words",
         "tags": [
           "me"
         ]
