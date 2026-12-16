@@ -4,6 +4,7 @@
     "id": "en-morning-walk",
     "title": "A morning walk",
     "level": "A0",
+    "names": ["Anna"],
     "body": "Anna wakes up at seven. She drinks tea and eats bread. Then she walks to the park with her dog. The sun is warm. Anna sees a friend and says hello. They sit together and talk. It is a good morning.",
     "translations": {
       "wake": "wake", "up": "up", "seven": "seven", "drink": "drink", "tea": "tea", "eat": "eat",
@@ -19,6 +20,7 @@
     "id": "de-morning-walk",
     "title": "Ein Morgenspaziergang",
     "level": "A0",
+    "names": ["Jonas"],
     "body": "Jonas wacht um sieben Uhr auf. Er trinkt Kaffee und isst ein Brötchen. Dann geht er mit seinem Hund in den Park. Die Sonne ist warm. Jonas sieht eine Freundin und sagt Hallo. Sie sitzen zusammen und sprechen. Es ist ein guter Morgen.",
     "translations": {
       "wachen": "wake", "auf": "up", "sieben": "seven", "Uhr": "o'clock", "trinken": "drink",
@@ -34,6 +36,7 @@
     "id": "es-morning-walk",
     "title": "Un paseo por la mañana",
     "level": "A0",
+    "names": ["Marta"],
     "body": "Marta se despierta a las siete. Bebe té y come pan. Luego camina al parque con su perro. El sol está caliente. Marta ve a una amiga y dice hola. Se sientan juntas y hablan. Es una buena mañana.",
     "translations": {
       "despertar": "wake up", "siete": "seven", "Bebe": "drink", "té": "tea",
@@ -50,6 +53,7 @@
     "id": "pt-br-morning-walk",
     "title": "Um passeio de manhã",
     "level": "A0",
+    "names": ["Carla"],
     "body": "Carla acorda às sete horas. Ela bebe café e come pão. Depois ela caminha até o parque com o cachorro. O sol está quente. Carla vê uma amiga e diz oi. Elas sentam juntas e conversam. É uma boa manhã.",
     "translations": {
       "acordar": "wake up", "sete": "seven", "hora": "hour", "beber": "drink", "café": "coffee",
@@ -65,6 +69,7 @@
     "id": "pl-morning-walk",
     "title": "Poranny spacer",
     "level": "A0",
+    "names": ["Ola"],
     "body": "Ola budzi się o siódmej. Pije herbatę i je chleb. Potem idzie do parku z psem. Słońce jest ciepłe. Ola widzi koleżankę i mówi cześć. Siedzą razem i rozmawiają. To dobry poranek.",
     "translations": {
       "budzić": "wake", "się": "oneself", "siódmy": "seventh", "Pije": "drink", "herbata": "tea",
