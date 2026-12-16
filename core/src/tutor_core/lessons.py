@@ -1,7 +1,7 @@
 """Lessons: a story split into tokens the web app can render as clickable words."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from uuid import UUID
 
 import psycopg
@@ -9,9 +9,14 @@ import psycopg
 from tutor_core.exposures import ExposureType
 from tutor_core.lemmas import Token, lemmatize
 from tutor_core.levels import Level
+from tutor_core.llm import LLMProvider
+from tutor_core.profiles import _canonical_code, list_enrollments
 from tutor_core.scheduler import Outcome
 from tutor_core.sessions import end_session, start_session
 from tutor_core.stories import get_story
+from tutor_core.story_generator import QuizQuestion, generate_story
+from tutor_core.story_plan import plan_story_words
+from tutor_core.story_store import SavedStory, get_saved_story, save_story
 from tutor_core.word_state import ExposureItem, record_exposures
 
 
@@ -22,6 +27,55 @@ class Lesson:
     title: str
     level: Level
     tokens: list[Token]
+    questions: list[QuizQuestion] = field(default_factory=list)
+
+
+def _story_lesson(saved: SavedStory) -> Lesson:
+    return Lesson(
+        story_id=str(saved.id),
+        language=saved.language,
+        title=saved.title,
+        level=saved.level,
+        tokens=lemmatize(saved.body, saved.language),
+        questions=[QuizQuestion(**q) for q in saved.questions],
+    )
+
+
+def create_story_lesson(
+    conn: psycopg.Connection, user_id: UUID, language: str, provider: LLMProvider
+) -> Lesson:
+    """Generate a new story for the student, save it and return it as a lesson.
+
+    Raises ValueError if the student is not enrolled in the language, and lets
+    StoryGenerationError through. The caller owns the transaction: no commit here.
+    """
+    canonical = _canonical_code(language)
+    enrollment = next(
+        (e for e in list_enrollments(conn, user_id) if e.target_language == canonical), None
+    )
+    if enrollment is None:
+        raise ValueError(f"User is not enrolled in {canonical}")
+    plan = plan_story_words(conn, user_id, canonical)
+    story = generate_story(provider, canonical, enrollment.level, plan)
+    saved = save_story(
+        conn,
+        user_id,
+        canonical,
+        enrollment.level,
+        story.title,
+        story.body,
+        [asdict(q) for q in story.questions],
+        story.new_word_ratio,
+    )
+    return _story_lesson(saved)
+
+
+def story_lesson(conn: psycopg.Connection, user_id: UUID, story_id: UUID) -> Lesson:
+    """Load one of the user's saved stories as a lesson. Raises ValueError if not found."""
+    saved = get_saved_story(conn, user_id, story_id)
+    if saved is None:
+        raise ValueError(f"No story {story_id} for this user")
+    return _story_lesson(saved)
 
 
 def sample_lesson(language_code: str) -> Lesson:
