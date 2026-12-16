@@ -164,6 +164,77 @@ describe("createApiClient", () => {
     expect((err as ApiError).status).toBe(401);
   });
 
+  const lesson = {
+    story_id: "s1",
+    language: "es",
+    level: "A1",
+    title: "T",
+    tokens: [],
+    questions: [{ question: "q", options: ["a", "b"], answer_index: 0 }],
+  };
+
+  function authClient(f: ReturnType<typeof fakeFetch>) {
+    return createApiClient({ baseUrl: "http://api.test", fetch: f, getAccessToken: () => "tok" });
+  }
+
+  it("createStory POSTs the language with auth", async () => {
+    const f = fakeFetch(200, lesson);
+    await expect(authClient(f).createStory("es")).resolves.toEqual(lesson);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/lessons");
+    expect(f.mock.calls[0][1]?.method).toBe("POST");
+    expect(f.mock.calls[0][1]?.body).toBe(JSON.stringify({ language: "es" }));
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("getStory GETs the story by id with auth", async () => {
+    const f = fakeFetch(200, lesson);
+    await expect(authClient(f).getStory("a/b")).resolves.toEqual(lesson);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/lessons/a%2Fb");
+    expect(f.mock.calls[0][1]?.method).toBe("GET");
+    expect(f.mock.calls[0][1]?.body).toBeUndefined();
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("submitStoryGuess POSTs the guess to the story with auth", async () => {
+    const result = { context: "c", explanation: "e", lemma: "l", translation: "t", verdict: "correct", word: "w" };
+    const f = fakeFetch(200, result);
+    const data = { token_index: 3, guess: "cat" };
+    await expect(authClient(f).submitStoryGuess("s1", data)).resolves.toEqual(result);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/lessons/s1/guesses");
+    expect(f.mock.calls[0][1]?.method).toBe("POST");
+    expect(f.mock.calls[0][1]?.body).toBe(JSON.stringify(data));
+    expect(headersOf(f)["Content-Type"]).toBe("application/json");
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("completeStory POSTs the unknown tokens to the story with auth", async () => {
+    const f = fakeFetch(200, { session_number: 2, words_seen: 5 });
+    const data = { unknown_token_indexes: [1, 4] };
+    await expect(authClient(f).completeStory("s1", data)).resolves.toEqual({
+      session_number: 2,
+      words_seen: 5,
+    });
+    expect(f.mock.calls[0][0]).toBe("http://api.test/lessons/s1/complete");
+    expect(f.mock.calls[0][1]?.method).toBe("POST");
+    expect(f.mock.calls[0][1]?.body).toBe(JSON.stringify(data));
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("story methods throw ApiError on a non-OK response", async () => {
+    const client = createApiClient({ baseUrl: "http://api.test", fetch: fakeFetch(404, {}) });
+    const calls = [
+      client.createStory("es"),
+      client.getStory("s1"),
+      client.submitStoryGuess("s1", { token_index: 0, guess: "x" }),
+      client.completeStory("s1", { unknown_token_indexes: [] }),
+    ];
+    for (const call of calls) {
+      const err = await call.catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(ApiError);
+      expect((err as ApiError).status).toBe(404);
+    }
+  });
+
   it("startTalk POSTs the language and returns the room to join", async () => {
     const talk = { url: "wss://x.test", token: "t", limit_seconds: 300 };
     const f = fakeFetch(200, talk);
