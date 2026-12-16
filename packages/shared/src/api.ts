@@ -14,6 +14,9 @@ export type ApiCompleteResult = components["schemas"]["CompleteOut"];
 export type ApiWord = components["schemas"]["WordOut"];
 export type ApiToken = components["schemas"]["TokenOut"];
 export type ApiTalk = components["schemas"]["TalkOut"];
+export type ApiQuestion = components["schemas"]["QuestionOut"];
+export type ApiStoryGuess = components["schemas"]["StoryGuessIn"];
+export type ApiStoryComplete = components["schemas"]["StoryCompleteIn"];
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -68,6 +71,14 @@ export function createApiClient({ baseUrl, fetch: fetchImpl, getAccessToken }: A
       request<ApiTalk>("POST", "/lessons/sample/talk", { language }),
     completeSampleLesson: (data: ApiComplete): Promise<ApiCompleteResult> =>
       request<ApiCompleteResult>("POST", "/lessons/sample/complete", data),
+    createStory: (language: string): Promise<ApiLesson> =>
+      request<ApiLesson>("POST", "/lessons", { language }),
+    getStory: (storyId: string): Promise<ApiLesson> =>
+      request<ApiLesson>("GET", `/lessons/${encodeURIComponent(storyId)}`),
+    submitStoryGuess: (storyId: string, data: ApiStoryGuess): Promise<ApiGuessResult> =>
+      request<ApiGuessResult>("POST", `/lessons/${encodeURIComponent(storyId)}/guesses`, data),
+    completeStory: (storyId: string, data: ApiStoryComplete): Promise<ApiCompleteResult> =>
+      request<ApiCompleteResult>("POST", `/lessons/${encodeURIComponent(storyId)}/complete`, data),
     getWords: (language: string, filter?: string): Promise<ApiWord[]> => {
       let query = `language=${encodeURIComponent(language)}`;
       if (filter !== undefined) query += `&filter=${encodeURIComponent(filter)}`;
