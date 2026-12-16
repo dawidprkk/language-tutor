@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import type { ApiLesson } from "@tutor/shared";
-import { getAuthedApi } from "../../../lib/api-client";
 import {
   FINISH_ERROR_MESSAGE,
   canFinish,
@@ -28,12 +27,21 @@ import {
   verdictLabel,
   type GuessPanel,
 } from "../../../lib/guess-panel";
+import type { LessonActions } from "../../../lib/lesson-actions";
 import { getSupabase } from "../../../lib/supabase";
+import { NewStoryButton } from "../../new-story-button";
+import { Quiz } from "../../quiz";
 import { TalkPanel } from "./talk-panel";
 
-export function LessonView() {
+interface LessonViewProps {
+  // Must be stable between renders (memoize it); a new object reloads the lesson.
+  actions: LessonActions;
+  // Set on the sample lesson: shows the talk panel and a "New story" button.
+  sampleLanguage?: string;
+}
+
+export function LessonView({ actions, sampleLanguage }: LessonViewProps) {
   const router = useRouter();
-  const { language } = useParams<{ language: string }>();
   const [lesson, setLesson] = useState<ApiLesson | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<GuessPanel>(idlePanel);
@@ -51,12 +59,12 @@ export function LessonView() {
           router.replace("/login");
           return;
         }
-        setLesson(await getAuthedApi().getSampleLesson(language));
+        setLesson(await actions.load());
       } catch {
         setError("Could not load the lesson. Please try again later.");
       }
     })();
-  }, [language, router]);
+  }, [actions, router]);
 
   function pickWord(index: number) {
     setGuess("");
@@ -70,7 +78,7 @@ export function LessonView() {
     setSubmitted((s) => rememberSubmitted(s, index));
     setPanel(startSubmit(panel));
     try {
-      const result = await getAuthedApi().submitGuess({ language, token_index: index, guess: guess.trim() });
+      const result = await actions.submitGuess(index, guess.trim());
       setPanel((p) => finishSubmit(p, index, result));
     } catch {
       setPanel((p) => failSubmit(p, index));
@@ -81,10 +89,7 @@ export function LessonView() {
     if (!canFinish(finish)) return;
     setFinish(startFinish(finish));
     try {
-      const result = await getAuthedApi().completeSampleLesson({
-        language,
-        unknown_token_indexes: submitted,
-      });
+      const result = await actions.complete(submitted);
       setFinish((f) => finishSaved(f, result));
     } catch {
       setFinish((f) => finishFailed(f));
@@ -150,7 +155,15 @@ export function LessonView() {
                 </p>
               )}
             </div>
-            <TalkPanel language={language} />
+            <Quiz key={lesson.story_id} questions={lesson.questions} />
+            {sampleLanguage && (
+              <>
+                <div className="mt-8">
+                  <NewStoryButton language={sampleLanguage} />
+                </div>
+                <TalkPanel language={sampleLanguage} />
+              </>
+            )}
           </>
         )}
       </section>

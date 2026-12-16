@@ -9,6 +9,7 @@ import { findLanguage, languageName } from "../lib/languages";
 import { levelPill } from "../lib/levels";
 import { needsOnboarding } from "../lib/onboarding";
 import { getSupabase } from "../lib/supabase";
+import { NewStoryButton } from "./new-story-button";
 
 const configured = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -96,12 +97,15 @@ export function EnrollmentGate({ children }: { children?: ReactNode }) {
                   <span className="pill">{levelPill(e.level)}</span>
                 </div>
               </div>
-              <Link
-                href={`/lesson/${encodeURIComponent(e.target_language)}`}
-                className="btn-primary text-sm"
-              >
-                Start lesson
-              </Link>
+              <div className="flex flex-col items-end gap-2">
+                <Link
+                  href={`/lesson/${encodeURIComponent(e.target_language)}`}
+                  className="btn-primary text-sm"
+                >
+                  Start lesson
+                </Link>
+                <NewStoryButton language={e.target_language} />
+              </div>
             </li>
           );
         })}
