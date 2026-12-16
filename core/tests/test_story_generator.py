@@ -5,9 +5,11 @@ import pytest
 from tutor_core.coverage import MIN_KNOWN_LEMMAS
 from tutor_core.levels import Level
 from tutor_core.story_generator import (
+    MAX_KNOWN_IN_PROMPT,
     GeneratedStory,
     QuizQuestion,
     StoryGenerationError,
+    build_prompt,
     generate_story,
 )
 from tutor_core.story_plan import StoryWordPlan
@@ -151,3 +153,29 @@ def test_cold_start_prompt_has_no_new_word_limit():
     assert "very common, simple words" in cold.prompts[0]
     assert "at most 1 new words" in normal.prompts[0]
     assert "very common, simple words" not in normal.prompts[0]
+
+
+LETTERS = "abcdefghijklmnopqrstuvwxyz"
+
+
+def _known_words(prompt):
+    start = prompt.index("student already knows: ") + len("student already knows: ")
+    return prompt[start : prompt.index(".\n", start)].split(", ")
+
+
+def test_short_known_list_is_complete_and_not_marked_partial():
+    prompt = build_prompt("es", Level.A1, plan())
+    assert sorted(_known_words(prompt)) == sorted(KNOWN)
+    assert "only part" not in prompt
+
+
+def test_long_known_list_is_a_sample_over_the_whole_alphabet():
+    known = {f"{a}{i:04d}" for a in LETTERS for i in range(100)} | {"zzdue", "zzrare"}
+    p = StoryWordPlan(2, ["zzdue"], ["zzrare"], frozenset(known))
+    prompt = build_prompt("es", Level.A1, p)
+    words = _known_words(prompt)
+    assert len(words) == MAX_KNOWN_IN_PROMPT
+    assert words == sorted(words)
+    assert {"zzdue", "zzrare"} <= set(words)
+    assert set(LETTERS) <= {w[0] for w in words}
+    assert "only part of the words the student knows" in prompt

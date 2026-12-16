@@ -5,6 +5,7 @@ feedback when the check fails.
 """
 
 import json
+import random
 import re
 from dataclasses import dataclass
 
@@ -18,7 +19,7 @@ MAX_WORDS = 100
 BUDGET_WORDS = 60  # story length used to compute the new-word budget in the prompt
 QUESTION_COUNT = 3
 OPTION_COUNT = 3
-MAX_KNOWN_IN_PROMPT = 150
+MAX_KNOWN_IN_PROMPT = 1000
 
 PROMPT = """You are a language tutor. Write a short story in {language}
 for a student at CEFR level {level}.
@@ -137,10 +138,18 @@ def build_prompt(language: str, level: Level, plan: StoryWordPlan) -> str:
     if len(plan.known_lemmas) < MIN_KNOWN_LEMMAS:
         rules = COLD_START_RULES
     else:
-        known = sorted(plan.known_lemmas)[:MAX_KNOWN_IN_PROMPT]
+        known_set = set(plan.known_lemmas)
+        partial = len(known_set) > MAX_KNOWN_IN_PROMPT
+        if partial:
+            must = (set(plan.due_lemmas) | set(plan.rare_lemmas)) & known_set
+            rest = sorted(known_set - must)
+            room = max(MAX_KNOWN_IN_PROMPT - len(must), 0)
+            known_set = must | set(random.sample(rest, min(room, len(rest))))
         rules = KNOWN_RULES.format(
-            known=", ".join(known), budget=new_word_budget(level, BUDGET_WORDS)
+            known=", ".join(sorted(known_set)), budget=new_word_budget(level, BUDGET_WORDS)
         )
+        if partial:
+            rules += "\n- This list is only part of the words the student knows."
     return PROMPT.format(
         language=language,
         level=level.name,
