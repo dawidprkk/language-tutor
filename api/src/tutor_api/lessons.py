@@ -11,9 +11,18 @@ from tutor_api.auth import User, current_user
 from tutor_api.db import get_db
 from tutor_core.gemini import GeminiError, provider_from_env
 from tutor_core.judge import JudgeError
-from tutor_core.lessons import complete_sample_lesson, sample_lesson
+from tutor_core.lessons import (
+    Lesson,
+    complete_sample_lesson,
+    complete_story_lesson,
+    create_story_lesson,
+    sample_lesson,
+    story_lesson,
+)
 from tutor_core.llm import LLMProvider
-from tutor_core.submit import submit_sample_guess
+from tutor_core.story_generator import StoryGenerationError
+from tutor_core.story_store import get_saved_story
+from tutor_core.submit import submit_sample_guess, submit_story_guess
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 
@@ -25,21 +34,22 @@ class TokenOut(BaseModel):
     whitespace: str
 
 
+class QuestionOut(BaseModel):
+    question: str
+    options: list[str]
+    answer_index: int
+
+
 class LessonOut(BaseModel):
     story_id: str
     language: str
     title: str
     level: str
     tokens: list[TokenOut]
+    questions: list[QuestionOut] = []
 
 
-@router.get("/sample")
-def get_sample_lesson(language: str) -> LessonOut:
-    """The built-in story for a language, split into tokens."""
-    try:
-        lesson = sample_lesson(language)
-    except ValueError:
-        raise HTTPException(status_code=404, detail="Unknown language") from None
+def _lesson_out(lesson: Lesson) -> LessonOut:
     return LessonOut(
         story_id=lesson.story_id,
         language=lesson.language,
@@ -49,7 +59,21 @@ def get_sample_lesson(language: str) -> LessonOut:
             TokenOut(text=t.text, lemma=t.lemma, is_word=t.is_word, whitespace=t.whitespace)
             for t in lesson.tokens
         ],
+        questions=[
+            QuestionOut(question=q.question, options=q.options, answer_index=q.answer_index)
+            for q in lesson.questions
+        ],
     )
+
+
+@router.get("/sample")
+def get_sample_lesson(language: str) -> LessonOut:
+    """The built-in story for a language, split into tokens."""
+    try:
+        lesson = sample_lesson(language)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Unknown language") from None
+    return _lesson_out(lesson)
 
 
 class LazyProvider:
@@ -131,6 +155,102 @@ def post_sample_complete(
         result = complete_sample_lesson(
             conn, UUID(user.id), body.language, body.unknown_token_indexes
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    conn.commit()
+    return CompleteOut(session_number=result.session_number, words_seen=result.words_seen)
+
+
+class CreateLessonIn(BaseModel):
+    language: str
+
+
+class StoryGuessIn(BaseModel):
+    token_index: int
+    guess: str
+
+
+class StoryCompleteIn(BaseModel):
+    unknown_token_indexes: list[int]
+
+
+def _require_story(conn: psycopg.Connection, user: User, story_id: UUID) -> None:
+    if get_saved_story(conn, UUID(user.id), story_id) is None:
+        raise HTTPException(status_code=404, detail="Story not found")
+
+
+@router.post("")
+def post_lesson(
+    body: CreateLessonIn,
+    user: Annotated[User, Depends(current_user)],
+    conn: Annotated[psycopg.Connection, Depends(get_db)],
+    provider: Annotated[LLMProvider, Depends(get_llm_provider)],
+) -> LessonOut:
+    """Generate a new story lesson for the student."""
+    try:
+        lesson = create_story_lesson(conn, UUID(user.id), body.language, provider)
+    except (StoryGenerationError, JudgeError, GeminiError):
+        raise HTTPException(status_code=502, detail="The LLM request failed") from None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    conn.commit()
+    return _lesson_out(lesson)
+
+
+@router.get("/{story_id}")
+def get_lesson(
+    story_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    conn: Annotated[psycopg.Connection, Depends(get_db)],
+) -> LessonOut:
+    """One of the student's saved stories."""
+    try:
+        lesson = story_lesson(conn, UUID(user.id), story_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Story not found") from None
+    return _lesson_out(lesson)
+
+
+@router.post("/{story_id}/guesses")
+def post_story_guess(
+    story_id: UUID,
+    body: StoryGuessIn,
+    user: Annotated[User, Depends(current_user)],
+    conn: Annotated[psycopg.Connection, Depends(get_db)],
+    provider: Annotated[LLMProvider, Depends(get_llm_provider)],
+) -> GuessOut:
+    """Judge and save a guess for a word of a saved story."""
+    _require_story(conn, user, story_id)
+    try:
+        result = submit_story_guess(
+            conn, UUID(user.id), story_id, body.token_index, body.guess, provider
+        )
+    except (JudgeError, GeminiError):
+        raise HTTPException(status_code=502, detail="The LLM request failed") from None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    conn.commit()
+    return GuessOut(
+        word=result.word,
+        lemma=result.lemma,
+        translation=result.translation,
+        context=result.context,
+        verdict=result.verdict.value,
+        explanation=result.explanation,
+    )
+
+
+@router.post("/{story_id}/complete")
+def post_story_complete(
+    story_id: UUID,
+    body: StoryCompleteIn,
+    user: Annotated[User, Depends(current_user)],
+    conn: Annotated[psycopg.Connection, Depends(get_db)],
+) -> CompleteOut:
+    """Record a finished story lesson and the words the student did not know."""
+    _require_story(conn, user, story_id)
+    try:
+        result = complete_story_lesson(conn, UUID(user.id), story_id, body.unknown_token_indexes)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     conn.commit()

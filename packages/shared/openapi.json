@@ -40,6 +40,19 @@
         "title": "CompleteOut",
         "type": "object"
       },
+      "CreateLessonIn": {
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "title": "CreateLessonIn",
+        "type": "object"
+      },
       "EnrollmentIn": {
         "properties": {
           "level": {
@@ -183,6 +196,14 @@
             "title": "Level",
             "type": "string"
           },
+          "questions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
           "story_id": {
             "title": "Story Id",
             "type": "string"
@@ -240,6 +261,66 @@
           "native_language"
         ],
         "title": "ProfileOut",
+        "type": "object"
+      },
+      "QuestionOut": {
+        "properties": {
+          "answer_index": {
+            "title": "Answer Index",
+            "type": "integer"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "options",
+          "answer_index"
+        ],
+        "title": "QuestionOut",
+        "type": "object"
+      },
+      "StoryCompleteIn": {
+        "properties": {
+          "unknown_token_indexes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Unknown Token Indexes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "unknown_token_indexes"
+        ],
+        "title": "StoryCompleteIn",
+        "type": "object"
+      },
+      "StoryGuessIn": {
+        "properties": {
+          "guess": {
+            "title": "Guess",
+            "type": "string"
+          },
+          "token_index": {
+            "title": "Token Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "token_index",
+          "guess"
+        ],
+        "title": "StoryGuessIn",
         "type": "object"
       },
       "TalkIn": {
@@ -484,6 +565,53 @@
         "summary": "List Languages"
       }
     },
+    "/lessons": {
+      "post": {
+        "description": "Generate a new story lesson for the student.",
+        "operationId": "post_lesson_lessons_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLessonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Lesson",
+        "tags": [
+          "lessons"
+        ]
+      }
+    },
     "/lessons/sample": {
       "get": {
         "description": "The built-in story for a language, split into tokens.",
@@ -665,6 +793,173 @@
         "summary": "Post Sample Talk",
         "tags": [
           "talks"
+        ]
+      }
+    },
+    "/lessons/{story_id}": {
+      "get": {
+        "description": "One of the student's saved stories.",
+        "operationId": "get_lesson_lessons__story_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "story_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Story Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Lesson",
+        "tags": [
+          "lessons"
+        ]
+      }
+    },
+    "/lessons/{story_id}/complete": {
+      "post": {
+        "description": "Record a finished story lesson and the words the student did not know.",
+        "operationId": "post_story_complete_lessons__story_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "story_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Story Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryCompleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompleteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Story Complete",
+        "tags": [
+          "lessons"
+        ]
+      }
+    },
+    "/lessons/{story_id}/guesses": {
+      "post": {
+        "description": "Judge and save a guess for a word of a saved story.",
+        "operationId": "post_story_guess_lessons__story_id__guesses_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "story_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Story Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryGuessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Story Guess",
+        "tags": [
+          "lessons"
         ]
       }
     },
