@@ -55,6 +55,12 @@ def get_profile(conn: psycopg.Connection, user_id: UUID) -> Profile:
     return Profile(user_id=user_id, native_language=row[0] if row else None)
 
 
+def native_language_name(conn: psycopg.Connection, user_id: UUID) -> str:
+    """English name of the user's native language; "English" if unset or unknown."""
+    language = find_language(get_profile(conn, user_id).native_language or "en")
+    return language.name if language else "English"
+
+
 def set_native_language(conn: psycopg.Connection, user_id: UUID, code: str) -> Profile:
     """Set the native language, creating the profile row if needed."""
     canonical = _canonical_code(code)
