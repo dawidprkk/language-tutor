@@ -11,6 +11,7 @@ from tutor_core.languages import find_language
 from tutor_core.lemmas import Token, lemmatize
 from tutor_core.levels import Level
 from tutor_core.llm import LLMProvider
+from tutor_core.names import name_parts
 from tutor_core.profiles import _canonical_code, list_enrollments, native_language_name
 from tutor_core.scheduler import Outcome
 from tutor_core.sessions import end_session, start_session
@@ -29,6 +30,7 @@ class Lesson:
     level: Level
     tokens: list[Token]
     questions: list[QuizQuestion] = field(default_factory=list)
+    names: list[str] = field(default_factory=list)
 
 
 def _story_lesson(saved: SavedStory) -> Lesson:
@@ -39,6 +41,7 @@ def _story_lesson(saved: SavedStory) -> Lesson:
         level=saved.level,
         tokens=lemmatize(saved.body, saved.language),
         questions=[QuizQuestion(**q) for q in saved.questions],
+        names=list(saved.names),
     )
 
 
@@ -67,6 +70,7 @@ def create_story_lesson(
         story.body,
         [asdict(q) for q in story.questions],
         story.new_word_ratio,
+        story.names,
     )
     return _story_lesson(saved)
 
@@ -91,6 +95,7 @@ def sample_lesson(language_code: str) -> Lesson:
         title=story.title,
         level=story.level,
         tokens=lemmatize(story.body, story.language),
+        names=list(story.names),
     )
 
 
@@ -218,15 +223,21 @@ def _complete(
     unknown_token_indexes: Iterable[int],
 ) -> LessonCompletion:
     tokens = lesson.tokens
+    names = name_parts(lesson.names)
+
+    def is_name(token: Token) -> bool:
+        return token.text in names or token.lemma in names
+
     unknown: set[str] = set()
     for index in unknown_token_indexes:
         if not 0 <= index < len(tokens):
             raise ValueError(f"Token index out of range: {index}")
         if not tokens[index].is_word:
             raise ValueError(f"Token {index} is not a word: {tokens[index].text!r}")
-        unknown.add(tokens[index].lemma)
+        if not is_name(tokens[index]):
+            unknown.add(tokens[index].lemma)
 
-    lemmas = list(dict.fromkeys(t.lemma for t in tokens if t.is_word))
+    lemmas = list(dict.fromkeys(t.lemma for t in tokens if t.is_word and not is_name(t)))
     items = [
         ExposureItem(
             lemma,

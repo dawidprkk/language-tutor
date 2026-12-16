@@ -12,8 +12,13 @@ from tutor_core.word_state import get_word_state
 needs_db = pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="DATABASE_URL not set")
 
 
+def _is_name(lesson, token):
+    return token.text in lesson.names or token.lemma in lesson.names
+
+
 def _word_indexes(lang="de"):
-    return [i for i, t in enumerate(sample_lesson(lang).tokens) if t.is_word]
+    lesson = sample_lesson(lang)
+    return [i for i, t in enumerate(lesson.tokens) if t.is_word and not _is_name(lesson, t)]
 
 
 @pytest.mark.parametrize(
@@ -54,8 +59,9 @@ def _make_user(conn) -> uuid.UUID:
 @needs_db
 def test_records_session_and_exposures(conn):
     uid = _make_user(conn)
-    tokens = sample_lesson("de").tokens
-    distinct = {t.lemma for t in tokens if t.is_word}
+    lesson = sample_lesson("de")
+    tokens = lesson.tokens
+    distinct = {t.lemma for t in tokens if t.is_word and not _is_name(lesson, t)}
     unknown_index = _word_indexes()[0]
     unknown_lemma = tokens[unknown_index].lemma
 
@@ -90,7 +96,12 @@ def test_unknown_word_comes_back_sooner_than_known_word(conn):
     tokens = sample_lesson("de").tokens
     unknown_index = _word_indexes()[0]
     unknown_lemma = tokens[unknown_index].lemma
-    other = next(t.lemma for t in tokens if t.is_word and t.lemma != unknown_lemma)
+    lesson = sample_lesson("de")
+    other = next(
+        t.lemma
+        for t in tokens
+        if t.is_word and t.lemma != unknown_lemma and not _is_name(lesson, t)
+    )
 
     # The first review of a new word gives the same state for both outcomes,
     # so the difference only shows from the second lesson on.

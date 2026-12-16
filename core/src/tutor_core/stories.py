@@ -4,7 +4,7 @@ A placeholder until LLM generation exists. All stories live in data/stories.json
 """
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 from importlib import resources
 
@@ -20,6 +20,7 @@ class Story:
     level: Level
     body: str
     translations: dict[str, str]  # lemma -> English
+    names: list[str] = field(default_factory=list)  # character names, not vocabulary
 
     def translate(self, lemma: str) -> str | None:
         """English translation for a lemma (case-insensitive), or None if unknown."""
@@ -41,6 +42,7 @@ def _load() -> dict[str, Story]:
             level=parse_level(item["level"]),
             body=item["body"],
             translations=item["translations"],
+            names=item["names"],
         )
         for item in json.loads(text)
     ]

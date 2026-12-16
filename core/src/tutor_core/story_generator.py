@@ -7,11 +7,12 @@ feedback when the check fails.
 import json
 import random
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from tutor_core.coverage import MIN_KNOWN_LEMMAS, CoverageReport, check_coverage, new_word_budget
 from tutor_core.levels import Level
 from tutor_core.llm import LLMProvider
+from tutor_core.names import name_parts
 from tutor_core.story_plan import StoryWordPlan
 
 MIN_WORDS = 20
@@ -66,6 +67,7 @@ class GeneratedStory:
     questions: list[QuizQuestion]
     new_word_ratio: float
     coverage_ok: bool
+    names: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -111,9 +113,9 @@ def parse_reply(reply: str) -> _Parsed:
         raise ValueError("the reply was not valid JSON") from None
     if not isinstance(data, dict):
         raise ValueError("the reply must be a JSON object")
-    for field in ("title", "body", "names", "questions"):
-        if field not in data:
-            raise ValueError(f"the field '{field}' is missing")
+    for key in ("title", "body", "names", "questions"):
+        if key not in data:
+            raise ValueError(f"the field '{key}' is missing")
     title, body, names, questions = data["title"], data["body"], data["names"], data["questions"]
     if not _nonempty_str(title) or not _nonempty_str(body):
         raise ValueError("title and body must be non-empty text")
@@ -188,7 +190,12 @@ def generate_story(
             prompt = base_prompt + RETRY_SUFFIX.format(feedback=f"{last_error}.")
             continue
         report = check_coverage(
-            parsed.body, language, level, plan.known_lemmas, plan.due_lemmas, parsed.names
+            parsed.body,
+            language,
+            level,
+            plan.known_lemmas,
+            plan.due_lemmas,
+            name_parts(parsed.names),
         )
         if best is None or len(report.new_lemmas) < len(best[1].new_lemmas):
             best = (parsed, report)
@@ -199,4 +206,6 @@ def generate_story(
     if best is None:
         raise StoryGenerationError(f"Could not generate a valid story: {last_error}")
     parsed, report = best
-    return GeneratedStory(parsed.title, parsed.body, parsed.questions, report.new_ratio, report.ok)
+    return GeneratedStory(
+        parsed.title, parsed.body, parsed.questions, report.new_ratio, report.ok, parsed.names
+    )
