@@ -19,12 +19,21 @@ from tutor_core.lessons import (
     sample_lesson,
     story_lesson,
 )
+from tutor_core.limits import DailyLimitError, check_guess_limit, check_story_limit
 from tutor_core.llm import LLMProvider
 from tutor_core.story_generator import StoryGenerationError
 from tutor_core.story_store import get_saved_story
 from tutor_core.submit import submit_sample_guess, submit_story_guess
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
+
+LIMIT_RESPONSE: dict[int | str, dict[str, str]] = {
+    429: {"description": "The daily limit is reached"},
+}
+
+
+def _limit_reached() -> HTTPException:
+    return HTTPException(status_code=429, detail="Daily limit reached. Try again tomorrow.")
 
 
 class TokenOut(BaseModel):
@@ -107,7 +116,7 @@ class GuessOut(BaseModel):
     explanation: str
 
 
-@router.post("/sample/guesses")
+@router.post("/sample/guesses", responses=LIMIT_RESPONSE)
 def post_sample_guess(
     body: GuessIn,
     user: Annotated[User, Depends(current_user)],
@@ -116,9 +125,12 @@ def post_sample_guess(
 ) -> GuessOut:
     """Judge and save a guess for a word of the sample lesson."""
     try:
+        check_guess_limit(conn, UUID(user.id))
         result = submit_sample_guess(
             conn, UUID(user.id), body.language, body.token_index, body.guess, provider
         )
+    except DailyLimitError:
+        raise _limit_reached() from None
     except (JudgeError, GeminiError):
         raise HTTPException(status_code=502, detail="The LLM request failed") from None
     except ValueError as exc:
@@ -179,7 +191,7 @@ def _require_story(conn: psycopg.Connection, user: User, story_id: UUID) -> None
         raise HTTPException(status_code=404, detail="Story not found")
 
 
-@router.post("")
+@router.post("", responses=LIMIT_RESPONSE)
 def post_lesson(
     body: CreateLessonIn,
     user: Annotated[User, Depends(current_user)],
@@ -188,7 +200,10 @@ def post_lesson(
 ) -> LessonOut:
     """Generate a new story lesson for the student."""
     try:
+        check_story_limit(conn, UUID(user.id))
         lesson = create_story_lesson(conn, UUID(user.id), body.language, provider)
+    except DailyLimitError:
+        raise _limit_reached() from None
     except (StoryGenerationError, JudgeError, GeminiError):
         raise HTTPException(status_code=502, detail="The LLM request failed") from None
     except ValueError as exc:
@@ -211,7 +226,7 @@ def get_lesson(
     return _lesson_out(lesson)
 
 
-@router.post("/{story_id}/guesses")
+@router.post("/{story_id}/guesses", responses=LIMIT_RESPONSE)
 def post_story_guess(
     story_id: UUID,
     body: StoryGuessIn,
@@ -222,9 +237,12 @@ def post_story_guess(
     """Judge and save a guess for a word of a saved story."""
     _require_story(conn, user, story_id)
     try:
+        check_guess_limit(conn, UUID(user.id))
         result = submit_story_guess(
             conn, UUID(user.id), story_id, body.token_index, body.guess, provider
         )
+    except DailyLimitError:
+        raise _limit_reached() from None
     except (JudgeError, GeminiError):
         raise HTTPException(status_code=502, detail="The LLM request failed") from None
     except ValueError as exc:
