@@ -1,4 +1,5 @@
 import { ApiError } from "@tutor/shared";
+import { TALK_LIMIT_MESSAGE, isLimitReached } from "./limits";
 
 // State of a voice talk with the tutor, as the lesson page shows it.
 export type TalkState =
@@ -6,7 +7,7 @@ export type TalkState =
   | { status: "connecting" }
   | { status: "live"; tutor: string | undefined; endsAt: number }
   | { status: "ended"; reason: "student" | "time" }
-  | { status: "failed"; message: string };
+  | { status: "failed"; message: string; limit?: true };
 
 export const MIC_MESSAGE = "The tutor needs your microphone. Allow it in the browser, then try again.";
 export const NOT_SET_UP_MESSAGE = "Voice talks are not set up on this server.";
@@ -14,6 +15,7 @@ export const NO_TUTOR_MESSAGE = "The tutor did not answer. Please try again late
 export const FAILED_MESSAGE = "The talk stopped because of a connection problem. Please try again.";
 
 export function startErrorMessage(error: unknown): string {
+  if (isLimitReached(error)) return TALK_LIMIT_MESSAGE;
   return error instanceof ApiError && error.status === 503 ? NOT_SET_UP_MESSAGE : FAILED_MESSAGE;
 }
 

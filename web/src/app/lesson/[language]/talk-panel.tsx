@@ -43,7 +43,7 @@ export function TalkPanel({ language }: { language: string }) {
           <button type="button" className="btn-secondary" onClick={() => session.current?.end()}>
             End talk
           </button>
-        ) : (
+        ) : talk.status === "failed" && talk.limit ? null : (
           <button type="button" className="btn-secondary" onClick={start}>
             {talk.status === "idle" ? "Start talking" : "Talk again"}
           </button>

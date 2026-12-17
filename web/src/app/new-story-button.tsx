@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getAuthedApi } from "../lib/api-client";
 import {
-  NEW_STORY_ERROR_MESSAGE,
   canStartStory,
   failStory,
   idleNewStory,
   startStory,
+  storyErrorMessage,
   storyPath,
   type NewStoryState,
 } from "../lib/new-story";
@@ -24,19 +24,19 @@ export function NewStoryButton({ language }: { language: string }) {
     try {
       const story = await getAuthedApi().createStory(language);
       router.push(storyPath(story.story_id));
-    } catch {
-      setState((s) => failStory(s));
+    } catch (error) {
+      setState((s) => failStory(s, error));
     }
   }
 
   return (
     <div aria-live="polite">
       <button type="button" className="btn-secondary text-sm" onClick={create} disabled={!canStartStory(state)}>
-        {state.status === "loading" ? "Writing your story…" : state.status === "error" ? "Try again" : "New story"}
+        {state.status === "loading" ? "Writing your story…" : state.status === "error" && !state.limit ? "Try again" : "New story"}
       </button>
       {state.status === "error" && (
         <p role="alert" className="mt-2 text-sm text-danger">
-          {NEW_STORY_ERROR_MESSAGE}
+          {storyErrorMessage(state)}
         </p>
       )}
     </div>

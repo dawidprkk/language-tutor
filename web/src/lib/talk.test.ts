@@ -1,5 +1,6 @@
 import { ApiError } from "@tutor/shared";
 import { describe, expect, it } from "vitest";
+import { TALK_LIMIT_MESSAGE } from "./limits";
 import {
   FAILED_MESSAGE,
   NOT_SET_UP_MESSAGE,
@@ -31,6 +32,9 @@ describe("messages", () => {
   it("explains a server without voice keys", () => {
     expect(startErrorMessage(new ApiError(503, "x"))).toBe(NOT_SET_UP_MESSAGE);
     expect(startErrorMessage(new Error("offline"))).toBe(FAILED_MESSAGE);
+  });
+  it("says the daily limit is reached on a 429", () => {
+    expect(startErrorMessage(new ApiError(429, "x"))).toBe(TALK_LIMIT_MESSAGE);
   });
   it("says whose turn it is", () => {
     expect(tutorLabel("listening")).toContain("Your turn");
