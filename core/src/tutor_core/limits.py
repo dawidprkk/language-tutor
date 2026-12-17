@@ -1,7 +1,7 @@
-"""Daily limits per student for new stories and guesses.
+"""Daily limits per student for new stories, guesses and talks.
 
-"Today" is the current UTC calendar day. Counts come from the `stories` and
-`guesses` tables (`created_at`), so there is no extra table.
+"Today" is the current UTC calendar day. Counts come from the `stories`,
+`guesses` and `talks` tables (`created_at`), so there is no extra table.
 
 The constants are defaults. The environment variables `STORIES_PER_DAY`,
 `GUESSES_PER_DAY` and `TALKS_PER_DAY` override them (a whole number, 0 or more).
@@ -26,11 +26,19 @@ class DailyLimitError(Exception):
         self.allowed = allowed
 
 
+class LimitConfigError(RuntimeError):
+    """A limit setting is broken. This is a server mistake, not a student mistake.
+
+    It is not a ValueError on purpose: routes turn ValueError into a 422 that
+    shows the message (with the setting name) to the student.
+    """
+
+
 def get_limit(name: str) -> int:
     """Return the limit `name` (e.g. "STORIES_PER_DAY"), honoring the env override.
 
     An unset or empty variable means the default. Anything that is not a whole
-    number of 0 or more raises ValueError.
+    number of 0 or more raises LimitConfigError.
     """
     default = {
         "STORIES_PER_DAY": STORIES_PER_DAY,
@@ -41,7 +49,7 @@ def get_limit(name: str) -> int:
     if not raw:
         return default
     if not raw.isascii() or not raw.isdigit():
-        raise ValueError(f"{name} must be a whole number, 0 or more; got {raw!r}")
+        raise LimitConfigError(f"{name} must be a whole number, 0 or more; got {raw!r}")
     return int(raw)
 
 
@@ -83,3 +91,12 @@ def check_guess_limit(conn: psycopg.Connection, user_id: UUID) -> None:
     transaction as the check.
     """
     _check(conn, user_id, "GUESSES_PER_DAY", "guesses")
+
+
+def check_talk_limit(conn: psycopg.Connection, user_id: UUID) -> None:
+    """Raise DailyLimitError if the student already started today's allowed talks.
+
+    Locks the same way as `check_story_limit`: save the talk (`save_talk`) in
+    the same transaction as the check.
+    """
+    _check(conn, user_id, "TALKS_PER_DAY", "talks")

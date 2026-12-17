@@ -12,9 +12,20 @@ from pydantic import BaseModel
 
 from tutor_api.auth import User, current_user
 from tutor_api.db import get_db
-from tutor_core.talks import TALK_AGENT_NAME, TALK_LIMIT_SECONDS, TalkBrief, brief_for_user
+from tutor_core.limits import DailyLimitError, check_talk_limit
+from tutor_core.talks import (
+    TALK_AGENT_NAME,
+    TALK_LIMIT_SECONDS,
+    TalkBrief,
+    brief_for_user,
+    save_talk,
+)
 
-router = APIRouter(prefix="/lessons", tags=["talks"])
+router = APIRouter(
+    prefix="/lessons",
+    tags=["talks"],
+    responses={429: {"description": "The daily limit is reached"}},
+)
 
 # Only for joining. A talk that has started goes on after the token expires.
 JOIN_WITHIN = timedelta(minutes=2)
@@ -67,8 +78,13 @@ def post_sample_talk(
         brief = brief_for_user(conn, UUID(user.id), body.language)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return TalkOut(
-        url=url,
-        token=join_token(key, secret, user.id, brief),
-        limit_seconds=TALK_LIMIT_SECONDS,
-    )
+    try:
+        check_talk_limit(conn, UUID(user.id))
+    except DailyLimitError:
+        raise HTTPException(
+            status_code=429, detail="Daily limit reached. Try again tomorrow."
+        ) from None
+    token = join_token(key, secret, user.id, brief)
+    save_talk(conn, UUID(user.id), brief)
+    conn.commit()
+    return TalkOut(url=url, token=token, limit_seconds=TALK_LIMIT_SECONDS)

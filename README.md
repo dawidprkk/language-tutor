@@ -18,7 +18,6 @@ Languages: English, German, Spanish, Brazilian Portuguese and Polish.
 
 **Known limits**
 - Longer live conversations have been tested in English only. Brazilian Portuguese had one short talk in the browser. The first three reply delays were 1.1 s, 0.9 s and 0.7 s.
-- Nothing limits how many talks one student can start yet.
 - Speech to text can mishear a learner, so the tutor may correct a mistake they did not make.
 - There is one built-in beginner story per language.
 
