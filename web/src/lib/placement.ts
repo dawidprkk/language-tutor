@@ -1,3 +1,4 @@
+import { ApiError } from "@tutor/shared";
 import type { ApiPlacementAnswerResult, ApiPlacementQuestion, ApiPlacementState } from "@tutor/shared";
 import { isLimitReached } from "./limits";
 
@@ -48,6 +49,14 @@ export function openAnswerValue(text: string): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
-export function questionKindLabel(kind: string): string {
-  return kind === "open" ? "Type a short answer" : "Choose one answer";
+// `languageName` is the display name of the language to answer in, if known.
+export function questionKindLabel(kind: string, languageName?: string | null): string {
+  if (kind !== "open") return "Choose one answer";
+  return languageName ? `Type a short answer in ${languageName}` : "Type a short answer";
+}
+
+// A 422 means the answer no longer fits the test (already saved, or another tab
+// moved on). The page then reloads the test to show where it really is.
+export function shouldReloadPlacement(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 422;
 }

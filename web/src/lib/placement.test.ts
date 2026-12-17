@@ -8,6 +8,7 @@ import {
   placementErrorMessage,
   placementPath,
   questionKindLabel,
+  shouldReloadPlacement,
   viewAfterAnswer,
   viewFromState,
 } from "./placement";
@@ -62,5 +63,19 @@ describe("questionKindLabel", () => {
   it("labels both kinds", () => {
     expect(questionKindLabel("open")).toBe("Type a short answer");
     expect(questionKindLabel("choice")).toBe("Choose one answer");
+  });
+
+  it("names the language for open questions", () => {
+    expect(questionKindLabel("open", "German")).toBe("Type a short answer in German");
+    expect(questionKindLabel("open", null)).toBe("Type a short answer");
+    expect(questionKindLabel("choice", "German")).toBe("Choose one answer");
+  });
+});
+
+describe("shouldReloadPlacement", () => {
+  it("reloads only on 422", () => {
+    expect(shouldReloadPlacement(new ApiError(422, "x"))).toBe(true);
+    expect(shouldReloadPlacement(new ApiError(429, "x"))).toBe(false);
+    expect(shouldReloadPlacement(new Error("x"))).toBe(false);
   });
 });
