@@ -13,6 +13,7 @@ from tutor_core.coverage import MIN_KNOWN_LEMMAS, CoverageReport, check_coverage
 from tutor_core.levels import Level
 from tutor_core.llm import LLMProvider
 from tutor_core.names import name_parts
+from tutor_core.shuffle import shuffle_options
 from tutor_core.story_plan import StoryWordPlan
 
 MIN_WORDS = 20
@@ -82,7 +83,7 @@ def _nonempty_str(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def _parse_question(raw: object) -> QuizQuestion:
+def _parse_question(raw: object, rng: random.Random | None = None) -> QuizQuestion:
     if not isinstance(raw, dict):
         raise ValueError("each question must be an object")
     question = raw.get("question")
@@ -98,10 +99,11 @@ def _parse_question(raw: object) -> QuizQuestion:
         raise ValueError(f"each question needs exactly {OPTION_COUNT} non-empty options")
     if not isinstance(answer, int) or isinstance(answer, bool) or not 0 <= answer < OPTION_COUNT:
         raise ValueError("answer_index must be 0, 1 or 2")
-    return QuizQuestion(question.strip(), [o.strip() for o in options], answer)
+    shuffled, new_answer = shuffle_options([o.strip() for o in options], answer, rng)
+    return QuizQuestion(question.strip(), shuffled, new_answer)
 
 
-def parse_reply(reply: str) -> _Parsed:
+def parse_reply(reply: str, rng: random.Random | None = None) -> _Parsed:
     """Parse a provider reply. Raises ValueError (with a reason) when it is not valid."""
     text = reply.strip()
     fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL | re.IGNORECASE)
@@ -132,7 +134,7 @@ def parse_reply(reply: str) -> _Parsed:
         title.strip(),
         body.strip(),
         [n.strip() for n in names if n.strip()],
-        [_parse_question(q) for q in questions],
+        [_parse_question(q, rng) for q in questions],
     )
 
 
