@@ -15,6 +15,7 @@ import psycopg
 STORIES_PER_DAY = 5
 GUESSES_PER_DAY = 50
 TALKS_PER_DAY = 1
+PLACEMENT_TESTS_PER_DAY = 2
 
 
 class DailyLimitError(Exception):
@@ -44,6 +45,7 @@ def get_limit(name: str) -> int:
         "STORIES_PER_DAY": STORIES_PER_DAY,
         "GUESSES_PER_DAY": GUESSES_PER_DAY,
         "TALKS_PER_DAY": TALKS_PER_DAY,
+        "PLACEMENT_TESTS_PER_DAY": PLACEMENT_TESTS_PER_DAY,
     }[name]
     raw = os.environ.get(name, "").strip()
     if not raw:
@@ -100,3 +102,12 @@ def check_talk_limit(conn: psycopg.Connection, user_id: UUID) -> None:
     the same transaction as the check.
     """
     _check(conn, user_id, "TALKS_PER_DAY", "talks")
+
+
+def check_placement_limit(conn: psycopg.Connection, user_id: UUID) -> None:
+    """Raise DailyLimitError if the student already started today's allowed placement tests.
+
+    Locks the same way as `check_story_limit`: create the test
+    (`create_placement_test`) in the same transaction as the check.
+    """
+    _check(conn, user_id, "PLACEMENT_TESTS_PER_DAY", "placement_tests")

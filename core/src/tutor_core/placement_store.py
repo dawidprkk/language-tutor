@@ -168,6 +168,25 @@ def record_placement_answer(
     return _save_items(conn, user_id, test_id, items)
 
 
+def finish_placement_test(
+    conn: psycopg.Connection, user_id: UUID, test_id: UUID, result_level: Level
+) -> PlacementTest:
+    """Mark the test finished with its result level.
+
+    Raises ValueError if it is already finished.
+    """
+    test = get_placement_test(conn, user_id, test_id, for_update=True)
+    if test.finished_at is not None:
+        raise ValueError("placement test is already finished")
+    row = conn.execute(
+        f"update public.placement_tests set result_level = %s, finished_at = now()"
+        f" where id = %s and user_id = %s returning {_COLUMNS}",
+        (result_level.value, test_id, user_id),
+    ).fetchone()
+    assert row is not None
+    return _from_row(row)
+
+
 __all__ = [
     "PlacementItem",
     "PlacementItemQuestion",
@@ -175,6 +194,7 @@ __all__ = [
     "PlacementTestNotFoundError",
     "add_placement_items",
     "create_placement_test",
+    "finish_placement_test",
     "get_placement_test",
     "record_placement_answer",
 ]
