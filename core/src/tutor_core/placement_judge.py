@@ -19,7 +19,9 @@ Model answer: {model_answer}
 Student's answer: {answer}
 The answer is correct if it answers the question and is right in meaning, even when it
 is worded differently from the model answer or has small spelling mistakes.
-A meaningless or off-topic answer is wrong.
+Small grammar mistakes are fine too when the meaning is clear: a missing article or
+preposition, or a wrong ending.
+A wrong, meaningless or off-topic answer is wrong.
 The answer must be written in {language}. An answer in any other language is wrong, even
 when its meaning is right. Names and single borrowed words are fine.
 Reply with exactly two lines. Keep the words VERDICT and REASON and the verdict
