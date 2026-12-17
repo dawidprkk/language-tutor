@@ -5,12 +5,14 @@ scope; open answers are typed.
 """
 
 import json
+import random
 import re
 from dataclasses import dataclass
 from typing import Literal
 
 from tutor_core.levels import Level, is_beginner
 from tutor_core.llm import LLMProvider
+from tutor_core.shuffle import shuffle_options
 
 QUESTION_COUNT = 3
 CHOICE_OPTION_COUNT = 4
@@ -40,16 +42,18 @@ Write a short text in {language} for a student at CEFR level {level}
 whose native language is {native_language}.
 Rules:
 - The text is {length_hint} ({min_words} to {max_words} words).
-- Write the questions in {question_language}.
-Then write exactly {question_count} questions about the text.
-- At least one question has "kind": "choice": {option_count} options and one correct answer.
-- At least one question has "kind": "open": it asks the student to answer or write a
-  short sentence. It has no options and a short model answer.
+- The text is in {language}. Every "question" and every choice option is in {question_language}.
+Then write exactly {question_count} questions about the text, in this order:
+1. "kind": "choice": {option_count} options and one correct answer, all in {question_language}.
+2. "kind": "open": the question is in {question_language}. It asks the student to answer or write a short sentence in {language}.
+   It has no options and a short model answer in {language}.
+3. "kind": "choice" again, about another detail, in {question_language}.
 Reply with JSON only, no other text, in this shape:
 {{"text": "...", "questions": [
 {{"kind": "choice", "question": "...", "options": ["...", "...", "...", "..."], "answer_index": 0}},
-{{"kind": "open", "question": "...", "model_answer": "..."}}]}}
-"answer_index" is the position (starting at 0) of the correct option."""
+{{"kind": "open", "question": "...", "model_answer": "..."}},
+{{"kind": "choice", "question": "...", "options": ["...", "...", "...", "..."], "answer_index": 2}}]}}
+"answer_index" is the position (starting at 0) of the correct option."""  # noqa: E501 (the prompt text is kept as specified)
 
 RETRY_SUFFIX = """
 
@@ -80,7 +84,7 @@ def _nonempty_str(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def _parse_question(raw: object) -> PlacementQuestion:
+def _parse_question(raw: object, rng: random.Random | None = None) -> PlacementQuestion:
     if not isinstance(raw, dict):
         raise ValueError("each question must be an object")
     kind = raw.get("kind")
@@ -103,9 +107,8 @@ def _parse_question(raw: object) -> PlacementQuestion:
             or not 0 <= answer < CHOICE_OPTION_COUNT
         ):
             raise ValueError(f"answer_index must be between 0 and {CHOICE_OPTION_COUNT - 1}")
-        return PlacementQuestion(
-            "choice", question, [o.strip() for o in options], answer_index=answer
-        )
+        shuffled, new_answer = shuffle_options([o.strip() for o in options], answer, rng)
+        return PlacementQuestion("choice", question, shuffled, answer_index=new_answer)
     if kind == "open":
         model_answer = raw.get("model_answer")
         if raw.get("options"):
@@ -116,7 +119,7 @@ def _parse_question(raw: object) -> PlacementQuestion:
     raise ValueError("a question kind must be 'choice' or 'open'")
 
 
-def parse_reply(reply: str, level: Level) -> PlacementText:
+def parse_reply(reply: str, level: Level, rng: random.Random | None = None) -> PlacementText:
     """Parse a provider reply. Raises ValueError (with a reason) when it is not valid."""
     text = reply.strip()
     fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL | re.IGNORECASE)
@@ -140,7 +143,7 @@ def parse_reply(reply: str, level: Level) -> PlacementText:
         raise ValueError(f"the text has {word_count} words but must have {low} to {high}")
     if not isinstance(questions, list) or len(questions) != QUESTION_COUNT:
         raise ValueError(f"there must be exactly {QUESTION_COUNT} questions")
-    parsed = [_parse_question(q) for q in questions]
+    parsed = [_parse_question(q, rng) for q in questions]
     kinds = {q.kind for q in parsed}
     if kinds != {"choice", "open"}:
         raise ValueError("the questions must include at least one choice and one open question")

@@ -47,9 +47,11 @@ def test_good_reply_parses():
     assert isinstance(result, PlacementText)
     assert result.level is Level.A1
     assert len(result.questions) == 3
-    assert result.questions[0] == PlacementQuestion(
-        "choice", "Q?", ["a", "b", "c", "d"], answer_index=1
-    )
+    first = result.questions[0]
+    assert isinstance(first, PlacementQuestion)
+    assert first.kind == "choice"
+    assert sorted(first.options) == ["a", "b", "c", "d"]
+    assert first.options[first.answer_index] == "b"  # still the correct one after shuffling
     assert result.questions[2].kind == "open"
     assert result.questions[2].options == []
     assert result.questions[2].model_answer == "Hola."
@@ -113,6 +115,21 @@ def test_prompt_names_level_and_question_language():
     b1 = build_prompt("Spanish", "English", Level.B1)
     assert "CEFR level A1" in a1
     assert "CEFR level B1" in b1
-    assert "Write the questions in English." in a1
-    assert "Write the questions in Spanish." in b1
+    assert 'Every "question" and every choice option is in English.' in a1
+    assert 'Every "question" and every choice option is in Spanish.' in b1
     assert "JSON" in a1
+
+
+def test_parse_shuffles_with_seeded_rng():
+    import random
+
+    from tutor_core.placement_generator import parse_reply
+
+    seen = set()
+    rng = random.Random(0)
+    for _ in range(100):
+        parsed = parse_reply(reply(), Level.A1, rng)
+        q = parsed.questions[0]
+        assert q.options[q.answer_index] == "b"
+        seen.add(q.answer_index)
+    assert seen == {0, 1, 2, 3}

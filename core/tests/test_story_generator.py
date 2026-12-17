@@ -63,7 +63,11 @@ def test_success_first_try():
     assert story.coverage_ok
     assert story.title == "Mi casa"
     assert len(story.questions) == 3
-    assert story.questions[1] == QuizQuestion("Pregunta 1", ["a", "b", "c"], 1)
+    q = story.questions[1]
+    assert isinstance(q, QuizQuestion)
+    assert q.question == "Pregunta 1"
+    assert sorted(q.options) == ["a", "b", "c"]
+    assert q.options[q.answer_index] == "b"  # the correct option survives the shuffle
     assert len(provider.prompts) == 1
     assert "perro" in provider.prompts[0]
     assert "gato" in provider.prompts[0]
@@ -179,3 +183,26 @@ def test_long_known_list_is_a_sample_over_the_whole_alphabet():
     assert {"zzdue", "zzrare"} <= set(words)
     assert set(LETTERS) <= {w[0] for w in words}
     assert "only part of the words the student knows" in prompt
+
+
+def test_quiz_options_are_shuffled_and_answer_follows():
+    import random
+
+    from tutor_core.story_generator import parse_reply
+
+    question = {"question": "q", "options": ["a", "b", "c"], "answer_index": 0}
+    raw = json.dumps(
+        {
+            "title": "t",
+            "body": " ".join(["palabra"] * 30),
+            "names": [],
+            "questions": [question] * 3,
+        }
+    )
+    rng = random.Random(0)
+    seen = set()
+    for _ in range(100):
+        for q in parse_reply(raw, rng).questions:
+            assert q.options[q.answer_index] == "a"
+            seen.add(q.answer_index)
+    assert seen == {0, 1, 2}
