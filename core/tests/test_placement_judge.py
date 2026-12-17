@@ -94,6 +94,19 @@ def test_prompt_names_the_language():
     assert "any other language is wrong" in prompt
 
 
+def test_prompt_accepts_small_grammar_mistakes():
+    p = FakeProvider()
+    judge_placement_answer(OPEN, "t", "Ela gosta ir a praia", "Portuguese", p)
+    prompt = p.prompts[0]
+    assert "Small grammar mistakes are fine" in prompt
+    assert "missing article or" in prompt and "preposition" in prompt
+    assert "wrong ending" in prompt
+    assert "when the meaning is clear" in prompt
+    assert "small spelling mistakes" in prompt
+    assert "written in Portuguese" in prompt
+    assert "wrong, meaningless or off-topic answer is wrong" in prompt
+
+
 def test_llm_wrong():
     p = FakeProvider("VERDICT: wrong\nREASON: Off topic.")
     verdict = judge_placement_answer(OPEN, "t", "banana", LANG, p)
