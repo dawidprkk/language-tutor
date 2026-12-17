@@ -18,6 +18,11 @@ export type ApiQuestion = components["schemas"]["QuestionOut"];
 export type ApiStoryGuess = components["schemas"]["StoryGuessIn"];
 export type ApiStoryComplete = components["schemas"]["StoryCompleteIn"];
 
+export type ApiPlacementState = components["schemas"]["PlacementStateOut"];
+export type ApiPlacementQuestion = components["schemas"]["PlacementQuestionOut"];
+export type ApiPlacementAnswer = components["schemas"]["PlacementAnswerIn"];
+export type ApiPlacementAnswerResult = components["schemas"]["PlacementAnswerOut"];
+
 export interface ApiClientOptions {
   baseUrl: string;
   fetch?: typeof fetch;
@@ -79,6 +84,19 @@ export function createApiClient({ baseUrl, fetch: fetchImpl, getAccessToken }: A
       request<ApiGuessResult>("POST", `/lessons/${encodeURIComponent(storyId)}/guesses`, data),
     completeStory: (storyId: string, data: ApiStoryComplete): Promise<ApiCompleteResult> =>
       request<ApiCompleteResult>("POST", `/lessons/${encodeURIComponent(storyId)}/complete`, data),
+    startPlacement: (language: string): Promise<ApiPlacementState> =>
+      request<ApiPlacementState>("POST", "/placement", { language }),
+    answerPlacement: (
+      testId: string,
+      questionIndex: number,
+      answer: ApiPlacementAnswer["answer"],
+    ): Promise<ApiPlacementAnswerResult> =>
+      request<ApiPlacementAnswerResult>("POST", `/placement/${encodeURIComponent(testId)}/answers`, {
+        question_index: questionIndex,
+        answer,
+      } satisfies ApiPlacementAnswer),
+    getPlacement: (testId: string): Promise<ApiPlacementState> =>
+      request<ApiPlacementState>("GET", `/placement/${encodeURIComponent(testId)}`),
     getWords: (language: string, filter?: string): Promise<ApiWord[]> => {
       let query = `language=${encodeURIComponent(language)}`;
       if (filter !== undefined) query += `&filter=${encodeURIComponent(filter)}`;
