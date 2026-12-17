@@ -235,6 +235,53 @@ describe("createApiClient", () => {
     }
   });
 
+  const question = { index: 0, kind: "mcq", level: "A1", options: ["a", "b"], question: "q", text: "t" };
+
+  it("startPlacement POSTs the language with auth", async () => {
+    const state = { test_id: "p1", question, result_level: null };
+    const f = fakeFetch(200, state);
+    await expect(authClient(f).startPlacement("es")).resolves.toEqual(state);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/placement");
+    expect(f.mock.calls[0][1]?.method).toBe("POST");
+    expect(f.mock.calls[0][1]?.body).toBe(JSON.stringify({ language: "es" }));
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("answerPlacement POSTs the answer to the test with auth", async () => {
+    const result = { correct: true, question, result_level: null };
+    const f = fakeFetch(200, result);
+    await expect(authClient(f).answerPlacement("a/b", 2, 1)).resolves.toEqual(result);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/placement/a%2Fb/answers");
+    expect(f.mock.calls[0][1]?.method).toBe("POST");
+    expect(f.mock.calls[0][1]?.body).toBe(JSON.stringify({ question_index: 2, answer: 1 }));
+    expect(headersOf(f)["Content-Type"]).toBe("application/json");
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("getPlacement GETs the test by id with auth", async () => {
+    const state = { test_id: "p1", question: null, result_level: "B1" };
+    const f = fakeFetch(200, state);
+    await expect(authClient(f).getPlacement("p1")).resolves.toEqual(state);
+    expect(f.mock.calls[0][0]).toBe("http://api.test/placement/p1");
+    expect(f.mock.calls[0][1]?.method).toBe("GET");
+    expect(f.mock.calls[0][1]?.body).toBeUndefined();
+    expect(headersOf(f).Authorization).toBe("Bearer tok");
+  });
+
+  it("placement methods throw ApiError on a non-OK response", async () => {
+    const client = createApiClient({ baseUrl: "http://api.test", fetch: fakeFetch(404, {}) });
+    const calls = [
+      client.startPlacement("es"),
+      client.answerPlacement("p1", 0, "x"),
+      client.getPlacement("p1"),
+    ];
+    for (const call of calls) {
+      const err = await call.catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(ApiError);
+      expect((err as ApiError).status).toBe(404);
+    }
+  });
+
   it("startTalk POSTs the language and returns the room to join", async () => {
     const talk = { url: "wss://x.test", token: "t", limit_seconds: 300 };
     const f = fakeFetch(200, talk);
