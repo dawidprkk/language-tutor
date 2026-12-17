@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import type { ApiLanguage } from "@tutor/shared";
 import { getAuthedApi } from "../../../lib/api-client";
+import { findLanguage } from "../../../lib/languages";
 import { levelLabel } from "../../../lib/levels";
 import {
   isPlacementDone,
@@ -11,10 +13,12 @@ import {
   placementErrorMessage,
   placementPath,
   questionKindLabel,
+  shouldReloadPlacement,
   viewAfterAnswer,
   viewFromState,
   type PlacementView,
 } from "../../../lib/placement";
+import { getSupabase } from "../../../lib/supabase";
 
 export function PlacementTest() {
   const { language } = useParams<{ language: string }>();
@@ -25,6 +29,28 @@ export function PlacementTest() {
   const [loading, setLoading] = useState(Boolean(testParam));
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
+  const [languages, setLanguages] = useState<ApiLanguage[]>([]);
+
+  // Send visitors who are not logged in to /login; load language names for the hint.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await getSupabase().auth.getSession();
+        if (!data.session) {
+          router.replace("/login");
+          return;
+        }
+        const list = await getAuthedApi().getLanguages();
+        if (!cancelled) setLanguages(list);
+      } catch {
+        // Without names the hint falls back to the generic text.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   // A reload with `?test=` continues the same test. Starting a test sets the
   // param too, but then the view is already loaded and nothing is fetched.
@@ -70,7 +96,16 @@ export function PlacementTest() {
       setView(viewAfterAnswer(view, result));
       setText("");
     } catch (e) {
-      setError(placementErrorMessage(e));
+      if (shouldReloadPlacement(e)) {
+        try {
+          setView(viewFromState(await getAuthedApi().getPlacement(view.testId)));
+          setText("");
+        } catch (reloadError) {
+          setError(placementErrorMessage(reloadError));
+        }
+      } else {
+        setError(placementErrorMessage(e));
+      }
     } finally {
       setBusy(false);
     }
@@ -115,7 +150,7 @@ export function PlacementTest() {
         <section className="flex flex-col gap-4" aria-label="Question">
           <p className="story">{question.text}</p>
           <p className="font-serif text-lg">{question.question}</p>
-          <p className="text-sm text-muted">{questionKindLabel(question.kind)}</p>
+          <p className="text-sm text-muted">{questionKindLabel(question.kind, findLanguage(languages, language)?.name)}</p>
           {question.kind === "open" ? (
             <form onSubmit={onSubmitOpen} className="flex flex-col gap-2">
               <label htmlFor="answer" className="sr-only">

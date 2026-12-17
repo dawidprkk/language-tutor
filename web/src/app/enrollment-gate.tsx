@@ -8,6 +8,7 @@ import { getAuthedApi } from "../lib/api-client";
 import { findLanguage, languageName } from "../lib/languages";
 import { levelPill } from "../lib/levels";
 import { needsOnboarding } from "../lib/onboarding";
+import { placementPath } from "../lib/placement";
 import { getSupabase } from "../lib/supabase";
 import { NewStoryButton } from "./new-story-button";
 
@@ -105,6 +106,9 @@ export function EnrollmentGate({ children }: { children?: ReactNode }) {
                   Start lesson
                 </Link>
                 <NewStoryButton language={e.target_language} />
+                <Link href={placementPath(e.target_language)} className="link-quiet text-sm">
+                  Find my level
+                </Link>
               </div>
             </li>
           );
