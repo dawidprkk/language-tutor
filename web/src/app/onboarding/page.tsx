@@ -6,6 +6,7 @@ import type { ApiLanguage } from "@tutor/shared";
 import { getAuthedApi } from "../../lib/api-client";
 import { DEFAULT_LEVEL } from "../../lib/levels";
 import { validateChoice } from "../../lib/onboarding";
+import { placementPath } from "../../lib/placement";
 import { getSupabase } from "../../lib/supabase";
 import { LevelPicker } from "../level-picker";
 
@@ -55,8 +56,13 @@ function OnboardingForm() {
   // Skip the native step only once the saved native language has loaded.
   const skipNative = adding && nativeKnown;
 
-  async function onSubmit(e: FormEvent) {
+  function onSubmit(e: FormEvent) {
     e.preventDefault();
+    return save("/");
+  }
+
+  // Saves the languages (with the picked level), then opens `next`.
+  async function save(next: string) {
     const problem = validateChoice(native, target);
     if (problem) {
       setError(problem);
@@ -68,7 +74,7 @@ function OnboardingForm() {
       const api = getAuthedApi();
       if (!skipNative) await api.updateProfile({ native_language: native });
       await api.saveEnrollment(target, { level });
-      router.replace("/");
+      router.replace(next);
     } catch {
       setError("Could not save your choice. Please try again.");
       setBusy(false);
@@ -130,6 +136,14 @@ function OnboardingForm() {
           className="btn-primary"
         >
           {busy ? "Saving…" : "Continue"}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          className="btn-secondary"
+          onClick={() => save(placementPath(target))}
+        >
+          Find my level with a short test
         </button>
         {error && (
           <p role="alert" className="text-sm text-danger">
