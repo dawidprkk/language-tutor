@@ -230,6 +230,155 @@
         "title": "LessonOut",
         "type": "object"
       },
+      "PlacementAnswerIn": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "question_index": {
+            "title": "Question Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question_index"
+        ],
+        "title": "PlacementAnswerIn",
+        "type": "object"
+      },
+      "PlacementAnswerOut": {
+        "properties": {
+          "correct": {
+            "title": "Correct",
+            "type": "boolean"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlacementQuestionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Level"
+          }
+        },
+        "required": [
+          "correct"
+        ],
+        "title": "PlacementAnswerOut",
+        "type": "object"
+      },
+      "PlacementQuestionOut": {
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "level",
+          "text",
+          "kind",
+          "question",
+          "options"
+        ],
+        "title": "PlacementQuestionOut",
+        "type": "object"
+      },
+      "PlacementStartIn": {
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "title": "PlacementStartIn",
+        "type": "object"
+      },
+      "PlacementStateOut": {
+        "properties": {
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlacementQuestionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Level"
+          },
+          "test_id": {
+            "title": "Test Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "test_id"
+        ],
+        "title": "PlacementStateOut",
+        "type": "object"
+      },
       "ProfileIn": {
         "properties": {
           "native_language": {
@@ -1220,6 +1369,176 @@
         "summary": "Get Words",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/placement": {
+      "post": {
+        "description": "Start a placement test and return its first question.",
+        "operationId": "post_placement_placement_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "The daily limit is reached"
+          },
+          "502": {
+            "description": "The LLM request failed"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Placement",
+        "tags": [
+          "placement"
+        ]
+      }
+    },
+    "/placement/{test_id}": {
+      "get": {
+        "description": "The current question or the result of a test, for a page reload.",
+        "operationId": "get_placement_placement__test_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown test, or it belongs to another student"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Placement",
+        "tags": [
+          "placement"
+        ]
+      }
+    },
+    "/placement/{test_id}/answers": {
+      "post": {
+        "description": "Answer the current question. Returns the next question or the result level.",
+        "operationId": "post_placement_answer_placement__test_id__answers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown test, or it belongs to another student"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "description": "The LLM request failed"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Placement Answer",
+        "tags": [
+          "placement"
         ]
       }
     }

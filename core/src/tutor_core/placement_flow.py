@@ -181,3 +181,30 @@ def answer_placement_question(
     first_new = len(test.items)
     test = add_placement_items(conn, user_id, test_id, _to_items(generated))
     return PlacementProgress(verdict.correct, _view(first_new, test.items[first_new]))
+
+
+@dataclass(frozen=True)
+class PlacementState:
+    """Where a test stands: the current question, or the result level when finished."""
+
+    test_id: UUID
+    question: PlacementQuestionView | None = None
+    result_level: Level | None = None
+
+    @property
+    def finished(self) -> bool:
+        return self.question is None
+
+
+def placement_test_state(conn: psycopg.Connection, user_id: UUID, test_id: UUID) -> PlacementState:
+    """Load the current question or the result of a test, for a page reload.
+
+    Raises PlacementTestNotFoundError for a missing or foreign test.
+    """
+    test = get_placement_test(conn, user_id, test_id)
+    if test.finished_at is not None:
+        return PlacementState(test.id, result_level=test.result_level)
+    current = _current_index(test)
+    if current is None:
+        raise ValueError("placement test has no open question")
+    return PlacementState(test.id, _view(current, test.items[current]))
