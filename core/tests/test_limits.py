@@ -13,10 +13,13 @@ from tutor_core.limits import (
     STORIES_PER_DAY,
     TALKS_PER_DAY,
     DailyLimitError,
+    LimitConfigError,
     check_guess_limit,
     check_story_limit,
+    check_talk_limit,
     get_limit,
 )
+from tutor_core.talks import make_brief, save_talk
 
 needs_db = pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="DATABASE_URL not set")
 
@@ -47,8 +50,13 @@ def test_env_overrides(monkeypatch):
 @pytest.mark.parametrize("bad", ["abc", "-1", "1.5", "2 3"])
 def test_bad_env_raises(monkeypatch, bad):
     monkeypatch.setenv("STORIES_PER_DAY", bad)
-    with pytest.raises(ValueError, match="STORIES_PER_DAY"):
+    with pytest.raises(LimitConfigError, match="STORIES_PER_DAY"):
         get_limit("STORIES_PER_DAY")
+
+
+def test_config_error_is_not_a_value_error():
+    assert issubclass(LimitConfigError, RuntimeError)
+    assert not issubclass(LimitConfigError, ValueError)
 
 
 def test_error_carries_details():
@@ -112,6 +120,37 @@ def test_guess_limit(conn, monkeypatch):
         check_guess_limit(conn, uid)
     assert exc.value.limit_name == "GUESSES_PER_DAY"
     assert exc.value.allowed == 2
+
+
+@needs_db
+def test_talk_limit_and_save_talk(conn, monkeypatch):
+    monkeypatch.delenv("TALKS_PER_DAY", raising=False)
+    uid = _make_user(conn)
+    other = _make_user(conn)
+    check_talk_limit(conn, uid)
+    save_talk(conn, other, make_brief("de", "A1"))
+    check_talk_limit(conn, uid)
+    save_talk(conn, uid, make_brief("pl", "B1"))
+    rows = conn.execute(
+        "select target_language, level from public.talks where user_id = %s", (uid,)
+    ).fetchall()
+    assert rows == [("pl", "B1")]
+    with pytest.raises(DailyLimitError) as exc:
+        check_talk_limit(conn, uid)
+    assert exc.value.limit_name == "TALKS_PER_DAY"
+    assert exc.value.allowed == 1
+
+
+@needs_db
+def test_talk_from_yesterday_does_not_count(conn, monkeypatch):
+    monkeypatch.delenv("TALKS_PER_DAY", raising=False)
+    uid = _make_user(conn)
+    save_talk(conn, uid, make_brief("de", "A1"))
+    conn.execute(
+        "update public.talks set created_at = now() - interval '2 days' where user_id = %s",
+        (uid,),
+    )
+    check_talk_limit(conn, uid)
 
 
 @needs_db

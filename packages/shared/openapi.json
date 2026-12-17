@@ -789,6 +789,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "The daily limit is reached"
           }
         },
         "security": [

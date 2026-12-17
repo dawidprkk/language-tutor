@@ -52,6 +52,14 @@ def parse_brief(text: str) -> TalkBrief:
         raise ValueError(f"broken talk brief: {text!r}") from exc
 
 
+def save_talk(conn: psycopg.Connection, user_id: UUID, brief: TalkBrief) -> None:
+    """Record a started talk. The caller commits."""
+    conn.execute(
+        "insert into public.talks (user_id, target_language, level) values (%s, %s, %s)",
+        (user_id, brief.language.code, brief.level.value),
+    )
+
+
 def brief_for_user(conn: psycopg.Connection, user_id: UUID, language_code: str) -> TalkBrief:
     """A talk at the student's own level, or the story's level if they have none yet."""
     level = get_story(language_code).level
