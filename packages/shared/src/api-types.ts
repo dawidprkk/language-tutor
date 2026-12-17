@@ -290,6 +290,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/placement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Placement
+         * @description Start a placement test and return its first question.
+         */
+        post: operations["post_placement_placement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/placement/{test_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Placement
+         * @description The current question or the result of a test, for a page reload.
+         */
+        get: operations["get_placement_placement__test_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/placement/{test_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Placement Answer
+         * @description Answer the current question. Returns the next question or the result level.
+         */
+        post: operations["post_placement_answer_placement__test_id__answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -382,6 +442,49 @@ export interface components {
             title: string;
             /** Tokens */
             tokens: components["schemas"]["TokenOut"][];
+        };
+        /** PlacementAnswerIn */
+        PlacementAnswerIn: {
+            /** Answer */
+            answer?: number | string | null;
+            /** Question Index */
+            question_index: number;
+        };
+        /** PlacementAnswerOut */
+        PlacementAnswerOut: {
+            /** Correct */
+            correct: boolean;
+            question?: components["schemas"]["PlacementQuestionOut"] | null;
+            /** Result Level */
+            result_level?: string | null;
+        };
+        /** PlacementQuestionOut */
+        PlacementQuestionOut: {
+            /** Index */
+            index: number;
+            /** Kind */
+            kind: string;
+            /** Level */
+            level: string;
+            /** Options */
+            options: string[];
+            /** Question */
+            question: string;
+            /** Text */
+            text: string;
+        };
+        /** PlacementStartIn */
+        PlacementStartIn: {
+            /** Language */
+            language: string;
+        };
+        /** PlacementStateOut */
+        PlacementStateOut: {
+            question?: components["schemas"]["PlacementQuestionOut"] | null;
+            /** Result Level */
+            result_level?: string | null;
+            /** Test Id */
+            test_id: string;
         };
         /** ProfileIn */
         ProfileIn: {
@@ -976,6 +1079,140 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    post_placement_placement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlacementStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementStateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The daily limit is reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The LLM request failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_placement_placement__test_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementStateOut"];
+                };
+            };
+            /** @description Unknown test, or it belongs to another student */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_placement_answer_placement__test_id__answers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlacementAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementAnswerOut"];
+                };
+            };
+            /** @description Unknown test, or it belongs to another student */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The LLM request failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
