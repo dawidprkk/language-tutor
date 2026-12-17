@@ -15,10 +15,11 @@ import {
   type FinishState,
 } from "../../../lib/finish-lesson";
 import {
-  GUESS_ERROR_MESSAGE,
+  canRetryGuess,
   canSubmit,
   failSubmit,
   finishSubmit,
+  guessErrorMessage,
   idlePanel,
   markedIndex,
   rememberSubmitted,
@@ -80,8 +81,8 @@ export function LessonView({ actions, sampleLanguage }: LessonViewProps) {
     try {
       const result = await actions.submitGuess(index, guess.trim());
       setPanel((p) => finishSubmit(p, index, result));
-    } catch {
-      setPanel((p) => failSubmit(p, index));
+    } catch (error) {
+      setPanel((p) => failSubmit(p, index, error));
     }
   }
 
@@ -184,12 +185,14 @@ export function LessonView({ actions, sampleLanguage }: LessonViewProps) {
             />
             {panel.status === "error" && (
               <p role="alert" className="mt-2 text-danger">
-                {GUESS_ERROR_MESSAGE}
+                {guessErrorMessage(panel)}
               </p>
             )}
-            <button type="submit" className="btn-primary mt-3" disabled={!canSubmit(guess, panel)}>
-              {panel.status === "loading" ? "Checking…" : "Check"}
-            </button>
+            {canRetryGuess(panel) && (
+              <button type="submit" className="btn-primary mt-3" disabled={!canSubmit(guess, panel)}>
+                {panel.status === "loading" ? "Checking…" : "Check"}
+              </button>
+            )}
           </form>
         )}
         {panel.status === "done" && (

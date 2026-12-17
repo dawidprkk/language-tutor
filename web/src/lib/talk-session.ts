@@ -1,5 +1,6 @@
 import type { ApiTalk } from "@tutor/shared";
 import { Room, RoomEvent, Track, createLocalAudioTrack, type LocalAudioTrack } from "livekit-client";
+import { isLimitReached } from "./limits";
 import { MIC_MESSAGE, NO_TUTOR_MESSAGE, startErrorMessage, stateAfterTutorLeft, type TalkState } from "./talk";
 
 const TUTOR_STATE = "lk.agent.state";
@@ -50,7 +51,8 @@ export class TalkSession {
         );
       }
     } catch (error) {
-      this.finish({ status: "failed", message: startErrorMessage(error) });
+      const message = startErrorMessage(error);
+      this.finish(isLimitReached(error) ? { status: "failed", message, limit: true } : { status: "failed", message });
     }
   }
 

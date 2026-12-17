@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MIC_MESSAGE, NO_TUTOR_MESSAGE, type TalkState } from "./talk";
+import { ApiError } from "@tutor/shared";
+import { TALK_LIMIT_MESSAGE } from "./limits";
+import { FAILED_MESSAGE, MIC_MESSAGE, NO_TUTOR_MESSAGE, type TalkState } from "./talk";
 import { TUTOR_JOINS_WITHIN_MS, TalkSession } from "./talk-session";
 
 const lk = vi.hoisted(() => ({
@@ -63,6 +65,18 @@ describe("TalkSession", () => {
     await session.start();
     expect(last()).toEqual({ status: "failed", message: MIC_MESSAGE });
     expect(requestTalk).not.toHaveBeenCalled();
+  });
+
+  it("marks the failure as a limit on a 429, so there is no retry", async () => {
+    const { session, last } = setup(vi.fn(async () => Promise.reject(new ApiError(429, "x"))));
+    await session.start();
+    expect(last()).toEqual({ status: "failed", message: TALK_LIMIT_MESSAGE, limit: true });
+  });
+
+  it("does not mark other start errors as a limit", async () => {
+    const { session, last } = setup(vi.fn(async () => Promise.reject(new ApiError(500, "x"))));
+    await session.start();
+    expect(last()).toEqual({ status: "failed", message: FAILED_MESSAGE });
   });
 
   it("goes live when the tutor joins, and keeps the same end time", async () => {

@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { ApiGuessResult } from "@tutor/shared";
+import { ApiError, type ApiGuessResult } from "@tutor/shared";
+import { GUESS_LIMIT_MESSAGE } from "./limits";
 import {
+  GUESS_ERROR_MESSAGE,
+  canRetryGuess,
   canSubmit,
   failSubmit,
   finishSubmit,
+  guessErrorMessage,
   idlePanel,
   markedIndex,
   rememberSubmitted,
@@ -50,6 +54,16 @@ describe("guess panel", () => {
     expect(loading).toEqual({ status: "loading", index: 1 });
     expect(finishSubmit(loading, 1, result)).toEqual({ status: "done", index: 1, result });
     expect(failSubmit(loading, 1)).toEqual({ status: "error", index: 1 });
+  });
+  it("shows the limit message on a 429 and does not allow a retry", () => {
+    const failed = failSubmit(startSubmit(selectWord(1)), 1, new ApiError(429, "x"));
+    expect(failed).toEqual({ status: "error", index: 1, limit: true });
+    expect(canSubmit("dog", failed)).toBe(false);
+    expect(canRetryGuess(failed)).toBe(false);
+    expect(guessErrorMessage(failed)).toBe(GUESS_LIMIT_MESSAGE);
+    const other = failSubmit(startSubmit(selectWord(1)), 1, new ApiError(500, "x"));
+    expect(canRetryGuess(other)).toBe(true);
+    expect(guessErrorMessage(other)).toBe(GUESS_ERROR_MESSAGE);
   });
   it("ignores stale responses for another word", () => {
     const asking = selectWord(7);
