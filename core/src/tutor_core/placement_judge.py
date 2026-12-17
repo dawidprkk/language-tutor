@@ -20,6 +20,8 @@ Student's answer: {answer}
 The answer is correct if it answers the question and is right in meaning, even when it
 is worded differently from the model answer or has small spelling mistakes.
 A meaningless or off-topic answer is wrong.
+The answer must be written in {language}. An answer in any other language is wrong, even
+when its meaning is right. Names and single borrowed words are fine.
 Reply with exactly two lines. Keep the words VERDICT and REASON and the verdict
 value in English:
 VERDICT: correct or wrong
@@ -63,9 +65,12 @@ def judge_placement_answer(
     question: PlacementQuestion,
     text: str,
     answer: int | str | None,
+    language: str,
     provider: LLMProvider,
 ) -> PlacementVerdict:
     """Judge one answer. `answer` is None for "I don't know", which is always wrong.
+
+    `language` is the name of the tested language; an open answer must be in it.
 
     Raises ValueError for a bad choice index, an over-long open answer, or an
     answer of the wrong type.
@@ -93,6 +98,10 @@ def judge_placement_answer(
     if answers_match(answer, model_answer):
         return PlacementVerdict(True, "Exact match.")
     prompt = PROMPT.format(
-        text=text, question=question.question, model_answer=model_answer, answer=answer.strip()
+        text=text,
+        question=question.question,
+        model_answer=model_answer,
+        answer=answer.strip(),
+        language=language,
     )
     return parse_reply(provider.complete(prompt))

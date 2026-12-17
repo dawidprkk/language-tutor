@@ -38,6 +38,13 @@ def test_defaults(monkeypatch):
     assert get_limit("TALKS_PER_DAY") == 1
 
 
+def test_placement_limit_default_and_override(monkeypatch):
+    monkeypatch.delenv("PLACEMENT_TESTS_PER_DAY", raising=False)
+    assert get_limit("PLACEMENT_TESTS_PER_DAY") == 2
+    monkeypatch.setenv("PLACEMENT_TESTS_PER_DAY", "4")
+    assert get_limit("PLACEMENT_TESTS_PER_DAY") == 4
+
+
 def test_env_overrides(monkeypatch):
     monkeypatch.setenv("TALKS_PER_DAY", "3")
     monkeypatch.setenv("STORIES_PER_DAY", "0")
